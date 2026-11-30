@@ -44,13 +44,13 @@ export default class BrewinHabitsPlugin extends Plugin {
 
     this.addRibbonIcon("flame", "Brewin: habits", () => this.activateHabits());
 
-    this.addCommand({ id: "brewin-habits-open", name: "Open habits", callback: () => this.activateHabits() });
+    this.addCommand({ id: "open", name: "Open habits", callback: () => this.activateHabits() });
     this.addCommand({
-      id: "brewin-habits-new",
+      id: "new",
       name: "New habit",
       callback: () => new HabitModal(this.app, this.habits, () => this.refreshViews()).open(),
     });
-    this.addCommand({ id: "brewin-habits-open-analytics", name: "Open analytics heatmap", callback: () => this.activateAnalytics() });
+    this.addCommand({ id: "open-analytics", name: "Open analytics heatmap", callback: () => this.activateAnalytics() });
     this.addCommand({
       id: "brewin-insert-week-habit-summary",
       name: "Insert this week's habit summary",
