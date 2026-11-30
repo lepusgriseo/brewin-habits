@@ -1,4 +1,5 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, PluginSettingTab, SettingDefinitionItem } from "obsidian";
+import { Defs, grouped, heading, note, settingRow } from "./settingDefs";
 import type BrewinHabitsPlugin from "./main";
 
 export interface BrewinHabitsSettings {
@@ -56,9 +57,8 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  display(): void {
-    const { containerEl } = this;
-    containerEl.empty();
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    const defs: Defs = [];
 
     // Whole-number setting clamped to [min, max]; anything else falls back to the default.
     const rewardNum = (
@@ -69,31 +69,26 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
       max: number,
       dflt: number
     ) =>
-      new Setting(containerEl)
-        .setName(name)
-        .setDesc(desc)
-        .addText((t) =>
-          t.setValue(String(this.plugin.settings[key])).onChange(async (v) => {
-            const n = Number(v);
-            (this.plugin.settings[key] as unknown as number) = Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : dflt;
-            await this.plugin.saveSettings();
-          })
-        );
+      defs.push(
+        settingRow(name, desc, (s) =>
+          s.addText((t) =>
+            t.setValue(String(this.plugin.settings[key])).onChange(async (v) => {
+              const n = Number(v);
+              (this.plugin.settings[key] as unknown as number) = Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : dflt;
+              await this.plugin.saveSettings();
+            })
+          )
+        )
+      );
 
-    new Setting(containerEl)
-      .setName("Habits folder")
-      .setDesc("Where habit notes (and the Rewards note) live.")
-      .addText((t) =>
+    defs.push(settingRow("Habits folder", "Where habit notes (and the Rewards note) live.", (s) => s.addText((t) =>
         t.setValue(this.plugin.settings.habitsFolder).onChange(async (v) => {
           this.plugin.settings.habitsFolder = v.trim();
           await this.plugin.saveSettings();
         })
-      );
+      )));
 
-    new Setting(containerEl)
-      .setName("First day of week")
-      .setDesc("Used by the heatmap grid alignment.")
-      .addDropdown((d) =>
+    defs.push(settingRow("First day of week", "Used by the heatmap grid alignment.", (s) => s.addDropdown((d) =>
         d
           .addOption("1", "Monday")
           .addOption("0", "Sunday")
@@ -102,21 +97,17 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
             this.plugin.settings.firstDayOfWeek = Number(v);
             await this.plugin.saveSettings();
           })
-      );
+      )));
 
     rewardNum("Heatmap weeks", "How many weeks each habit card's heatmap shows (4–53).", "heatmapWeeks", 4, 53, 16);
 
-    new Setting(containerEl).setName("Habit rewards").setHeading();
-    containerEl.createEl("p", {
-      cls: "setting-item-description",
-      text:
-        "Points build up as habits are completed and spend on cashing in a reward you define " +
+    defs.push(heading("Habit rewards"));
+    defs.push(note("Points build up as habits are completed and spend on cashing in a reward you define " +
         "from the Habits pane. A vice never docks points directly — going over its allowance " +
         "lowers the chance a cash-in succeeds and spoils that day's perfect-day bonus, and that " +
         "cost is real: points are spent on the attempt whether it wins or loses. Undoing a " +
         "completion takes back exactly what it gave, so the balance can dip below zero if you " +
-        "unmark habits whose points you've already spent.",
-    });
+        "unmark habits whose points you've already spent."));
 
 
     rewardNum(
@@ -146,36 +137,26 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
     );
     rewardNum("Minimum chance (%)", "The chance never drops below this, no matter how many vices slip.", "rewardMinChance", 1, 100, 10);
 
-    new Setting(containerEl).setName("Cross-plugin backlog").setHeading();
-    containerEl.createEl("p", {
-      cls: "setting-item-description",
-      text:
-        "Falling behind also docks the cash-in chance: each build habit that missed a due day " +
+    defs.push(heading("Cross-plugin backlog"));
+    defs.push(note("Falling behind also docks the cash-in chance: each build habit that missed a due day " +
         "in the window (counted once, however many days it missed — today never counts, it's " +
         "still open), plus whatever Brewin Planner (overdue/slipped tasks) and Brewin Fitness " +
         "(missed sessions) report via their own shared backlog notes. Pause a habit you've set " +
-        "aside so it stops counting.",
-    });
+        "aside so it stops counting."));
 
-    new Setting(containerEl)
-      .setName("Enable cross-plugin backlog")
-      .setDesc("Turn off to go back to today's vice-only chance, ignoring all backlog.")
-      .addToggle((t) =>
+    defs.push(settingRow("Enable cross-plugin backlog", "Turn off to go back to today's vice-only chance, ignoring all backlog.", (s) => s.addToggle((t) =>
         t.setValue(this.plugin.settings.crossPluginBacklogEnabled).onChange(async (v) => {
           this.plugin.settings.crossPluginBacklogEnabled = v;
           await this.plugin.saveSettings();
         })
-      );
+      )));
 
-    new Setting(containerEl)
-      .setName("Accountability folder")
-      .setDesc("Where the shared backlog notes (this plugin's own + the sibling plugins') live.")
-      .addText((t) =>
+    defs.push(settingRow("Accountability folder", "Where the shared backlog notes (this plugin's own + the sibling plugins') live.", (s) => s.addText((t) =>
         t.setValue(this.plugin.settings.accountabilityFolder).onChange(async (v) => {
           this.plugin.settings.accountabilityFolder = v.trim();
           await this.plugin.saveSettings();
         })
-      );
+      )));
 
     rewardNum(
       "Backlog window (days)",
@@ -202,5 +183,6 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
       1000,
       10
     );
+    return grouped(defs);
   }
 }

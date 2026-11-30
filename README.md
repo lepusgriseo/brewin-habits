@@ -66,6 +66,11 @@ The plugin writes `Habits Backlog.md` in the accountability folder: `habits_behi
 figure above, which Brewin Planner's digest reports), plus `due_unmet_count` and `backlog_days` for
 information.
 
+## Vault access
+
+Habits reads only the notes in its habits folder (and the shared backlog folder), by walking those
+folders; it never lists the rest of the vault.
+
 ## Installing
 
 In Obsidian, open *Settings → Community plugins → Browse* and search for **Brewin Habits**. Until it

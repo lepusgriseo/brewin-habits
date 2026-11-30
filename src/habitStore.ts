@@ -3,6 +3,7 @@ import { BrewinHabitsSettings } from "./settings";
 import { habitFromFrontmatter, HABIT_TAG, withMarked, withValue } from "./habit";
 import { todayISO } from "./dates";
 import { Habit, HabitKind, HabitPolarity } from "./types";
+import { notesIn } from "./notesIn";
 
 export interface NewHabitFields {
   title: string;
@@ -34,8 +35,7 @@ export class HabitStore {
   getHabits(): Habit[] {
     const folder = this.settings.habitsFolder;
     const out: Habit[] = [];
-    for (const file of this.app.vault.getMarkdownFiles()) {
-      if (!(file.path.startsWith(folder + "/") || file.path === folder)) continue;
+    for (const file of notesIn(this.app, folder)) {
       const cache = this.app.metadataCache.getFileCache(file);
       const fm = (cache?.frontmatter ?? {}) as Record<string, unknown>;
       const tags = tagList(fm, cache);

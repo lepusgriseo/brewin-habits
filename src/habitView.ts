@@ -1,4 +1,4 @@
-import { ItemView, Menu, Notice, TFile, WorkspaceLeaf } from "obsidian";
+import { App, ItemView, Menu, Notice, TFile, WorkspaceLeaf } from "obsidian";
 import { currentStreak, heatmapCells, isBreach, isDueOn, isVice, valueOn } from "./habit";
 import { addDays, formatISO, parseISO, todayISO } from "./dates";
 import { HabitModal } from "./habitModal";
@@ -13,24 +13,16 @@ import { Habit, Reward } from "./types";
 
 export const HABIT_VIEW_TYPE = "brewin-habits";
 
-/** Whether the rewards box is open is remembered per device — a convenience, so storage that
- *  isn't there (private window, cleared site data) just means it starts folded. */
+/** Whether the rewards box is open is remembered per device and vault, in Obsidian's own local
+ *  storage — a convenience, so nothing stored just means it starts folded. */
 const REWARDS_OPEN_KEY = "brewin-habits:rewards-open";
 
-function loadRewardsOpen(): boolean {
-  try {
-    return window.localStorage.getItem(REWARDS_OPEN_KEY) === "1";
-  } catch {
-    return false;
-  }
+function loadRewardsOpen(app: App): boolean {
+  return app.loadLocalStorage(REWARDS_OPEN_KEY) === "1";
 }
 
-function saveRewardsOpen(open: boolean): void {
-  try {
-    window.localStorage.setItem(REWARDS_OPEN_KEY, open ? "1" : "0");
-  } catch {
-    /* not available — the state just isn't remembered */
-  }
+function saveRewardsOpen(app: App, open: boolean): void {
+  app.saveLocalStorage(REWARDS_OPEN_KEY, open ? "1" : "0");
 }
 
 /** Default date for the "log a past day" dialog — the most common thing you forgot. */
@@ -48,7 +40,7 @@ function iconButton(parent: HTMLElement, glyph: string, label: string, extraCls 
 
 export class HabitView extends ItemView {
   /** Starts folded: the habits are what you come here to act on, not the catalogue. */
-  private rewardsOpen = loadRewardsOpen();
+  private rewardsOpen = loadRewardsOpen(this.app);
 
   constructor(leaf: WorkspaceLeaf, private plugin: BrewinHabitsPlugin) {
     super(leaf);
@@ -144,7 +136,7 @@ export class HabitView extends ItemView {
     head.setAttr("aria-label", open ? "Collapse rewards" : "Expand rewards");
     const toggle = () => {
       this.rewardsOpen = !this.rewardsOpen;
-      saveRewardsOpen(this.rewardsOpen);
+      saveRewardsOpen(this.app, this.rewardsOpen);
       void this.render();
     };
     head.addEventListener("click", toggle);
