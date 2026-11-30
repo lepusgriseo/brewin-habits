@@ -112,7 +112,7 @@ export class RewardStore {
   async getState(): Promise<RewardsState> {
     const file = await this.ensureFile();
     if (this.written) return this.written;
-    return stateFromFrontmatter((this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>);
+    return stateFromFrontmatter((this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}));
   }
 
   /**

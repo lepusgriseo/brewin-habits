@@ -57,7 +57,7 @@ export default class BrewinHabitsPlugin extends Plugin {
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
         const ok = !!file && file.extension === "md";
-        if (ok && !checking) void this.insertWeekHabitSummary(file!);
+        if (ok && !checking) void this.insertWeekHabitSummary(file);
         return ok;
       },
     });
@@ -119,12 +119,12 @@ export default class BrewinHabitsPlugin extends Plugin {
       leaf = mainPane ? workspace.getLeaf(true) : workspace.getRightLeaf(false) ?? workspace.getLeaf(true);
       await leaf.setViewState({ type, active: true });
     }
-    workspace.revealLeaf(leaf);
+    void workspace.revealLeaf(leaf);
   }
 
   refreshViews(): void {
     for (const leaf of this.app.workspace.getLeavesOfType(HABIT_VIEW_TYPE)) {
-      if (leaf.view instanceof HabitView) leaf.view.render();
+      if (leaf.view instanceof HabitView) void leaf.view.render();
     }
     for (const leaf of this.app.workspace.getLeavesOfType(ANALYTICS_VIEW_TYPE)) {
       if (leaf.view instanceof AnalyticsView) leaf.view.render();

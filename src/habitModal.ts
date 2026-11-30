@@ -1,6 +1,7 @@
 import { App, Modal, Notice, Setting } from "obsidian";
 import { HabitStore } from "./habitStore";
 import { HabitKind, HabitPolarity } from "./types";
+import { runAsync } from "./runAsync";
 
 const CADENCE_PRESETS: Record<string, string> = {
   "Every day": "FREQ=DAILY",
@@ -99,7 +100,7 @@ export class HabitModal extends Modal {
 
     const btns = contentEl.createDiv({ cls: "brewin-capture-buttons" });
     btns.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
-    btns.createEl("button", { text: "Create habit", cls: "mod-cta" }).addEventListener("click", () => this.save());
+    btns.createEl("button", { text: "Create habit", cls: "mod-cta" }).addEventListener("click", () => runAsync(async () => this.save()));
   }
 
   private async save(): Promise<void> {

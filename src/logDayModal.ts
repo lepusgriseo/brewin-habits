@@ -2,6 +2,7 @@ import { App, Modal } from "obsidian";
 import { isVice, valueOn } from "./habit";
 import { todayISO } from "./dates";
 import { Habit } from "./types";
+import { runAsync } from "./runAsync";
 
 /**
  * Back-fill one day for a habit — pick a date from the calendar, set the value, save. Used for
@@ -86,10 +87,10 @@ export class LogDayModal extends Modal {
 
     const btns = contentEl.createDiv({ cls: "brewin-capture-buttons" });
     btns.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
-    btns.createEl("button", { text: "Save", cls: "mod-cta" }).addEventListener("click", async () => {
+    btns.createEl("button", { text: "Save", cls: "mod-cta" }).addEventListener("click", () => runAsync(async () => {
       await this.onSave(this.date, this.value);
       this.close();
-    });
+    }));
   }
 
   onClose(): void {

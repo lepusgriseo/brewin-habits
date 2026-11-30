@@ -1,6 +1,7 @@
 import { App, Modal, Notice, Setting } from "obsidian";
 import { RewardStore } from "./rewardStore";
 import { Reward } from "./types";
+import { runAsync } from "./runAsync";
 
 /** Add or edit one catalog entry — name + point cost. Mirrors HabitModal's minimal shape. */
 export class RewardModal extends Modal {
@@ -40,7 +41,7 @@ export class RewardModal extends Modal {
 
     const btns = contentEl.createDiv({ cls: "brewin-capture-buttons" });
     btns.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
-    btns.createEl("button", { text: this.existing ? "Save" : "Add reward", cls: "mod-cta" }).addEventListener("click", () => this.save());
+    btns.createEl("button", { text: this.existing ? "Save" : "Add reward", cls: "mod-cta" }).addEventListener("click", () => runAsync(async () => this.save()));
   }
 
   private async save(): Promise<void> {

@@ -10,6 +10,7 @@ import { isBacklogBlocked } from "./rewards";
 import type BrewinHabitsPlugin from "./main";
 import type { HabitChange } from "./habitStore";
 import { Habit, Reward } from "./types";
+import { runAsync } from "./runAsync";
 
 export const HABIT_VIEW_TYPE = "brewin-habits";
 
@@ -68,9 +69,9 @@ export class HabitView extends ItemView {
 
     const toolbar = root.createDiv({ cls: "brewin-toolbar" });
     toolbar.createEl("button", { text: "＋ New habit", cls: "mod-cta" }).addEventListener("click", () => {
-      new HabitModal(this.app, this.plugin.habits, () => this.render()).open();
+      new HabitModal(this.app, this.plugin.habits, () => runAsync(async () => this.render())).open();
     });
-    iconButton(toolbar, "⟳", "Refresh").addEventListener("click", () => this.render());
+    iconButton(toolbar, "⟳", "Refresh").addEventListener("click", () => runAsync(async () => this.render()));
 
     const everything = this.plugin.habits.getHabits();
     const all = everything.filter((h) => h.active);
@@ -177,13 +178,13 @@ export class HabitView extends ItemView {
         if (!disabled) this.confirmCashIn(reward, chance, allHabits, ext, today);
       });
       iconButton(actions, "✎", `Edit ${reward.name}`).addEventListener("click", () => {
-        new RewardModal(this.app, this.plugin.rewards, () => this.render(), reward).open();
+        new RewardModal(this.app, this.plugin.rewards, () => runAsync(async () => this.render()), reward).open();
       });
       iconButton(actions, "🗑", `Delete ${reward.name}`).addEventListener("click", () => this.confirmRemoveReward(reward));
     }
 
     box.createEl("button", { text: "＋ Add reward", cls: "brewin-chip brewin-chip-mini" }).addEventListener("click", () => {
-      new RewardModal(this.app, this.plugin.rewards, () => this.render()).open();
+      new RewardModal(this.app, this.plugin.rewards, () => runAsync(async () => this.render())).open();
     });
 
     if (state.redemptions.length) {
@@ -205,15 +206,15 @@ export class HabitView extends ItemView {
       title: "Cash in?",
       body: `"${reward.name}" costs ${reward.cost} points and has a ${chance}% chance of succeeding today. Points are spent either way.`,
       cta: "Cash in",
-      onConfirm: async () => {
+      onConfirm: () => runAsync(async () => {
         const res = await this.plugin.rewards.cashIn(reward.name, allHabits, ext, today);
         if (!res.ok) {
           new Notice(res.reason ?? "Couldn't cash in.");
           return;
         }
         new Notice(res.won ? `🎉 You got it — "${reward.name}"!` : `No luck this time — "${reward.name}" slipped away.`);
-        this.render();
-      },
+        void this.render();
+      }),
     }).open();
   }
 
@@ -222,10 +223,10 @@ export class HabitView extends ItemView {
       title: "Delete reward?",
       body: `"${reward.name}" (${reward.cost} pts) will be removed from the catalogue. Your points and past cash-ins are kept.`,
       cta: "Delete",
-      onConfirm: async () => {
+      onConfirm: () => runAsync(async () => {
         await this.plugin.rewards.removeReward(reward.name);
-        this.render();
-      },
+        void this.render();
+      }),
     }).open();
   }
 
@@ -270,7 +271,7 @@ export class HabitView extends ItemView {
         text: vice ? (logged ? "✗ Slipped" : "Log a slip") : logged ? "✓ Done" : "Mark done",
       });
       if (!vice) btn.toggleClass("brewin-disabled", !dueToday && !logged);
-      btn.addEventListener("click", () => this.markAndReward(habit, "toggle"));
+      btn.addEventListener("click", () => runAsync(async () => this.markAndReward(habit, "toggle")));
     } else {
       const unit = habit.unit ? " " + habit.unit : "";
       const minus = ctrl.createEl("button", { cls: "brewin-habit-step", text: "−" });
@@ -278,7 +279,7 @@ export class HabitView extends ItemView {
       // Nothing to take away at zero; and like the yes/no button, a habit that isn't due today
       // can't be added to (it would earn nothing), only corrected back down.
       minus.toggleClass("brewin-disabled", val <= 0);
-      minus.addEventListener("click", () => this.markAndReward(habit, "dec"));
+      minus.addEventListener("click", () => runAsync(async () => this.markAndReward(habit, "dec")));
       ctrl.createSpan({
         cls: "brewin-habit-count" + (vice && val > habit.target ? " breach" : ""),
         // For a vice the target is a ceiling — say so in words rather than "0 / 0 max".
@@ -289,7 +290,7 @@ export class HabitView extends ItemView {
       const plus = ctrl.createEl("button", { cls: "brewin-habit-step", text: "＋" });
       plus.setAttr("aria-label", `More ${habit.title}`);
       if (!vice) plus.toggleClass("brewin-disabled", !dueToday);
-      plus.addEventListener("click", () => this.markAndReward(habit, "inc"));
+      plus.addEventListener("click", () => runAsync(async () => this.markAndReward(habit, "inc")));
     }
 
     // Everything less frequent than today's tap lives behind one button, so the row stays short
@@ -315,11 +316,11 @@ export class HabitView extends ItemView {
       const row = list.createDiv({ cls: "brewin-paused-row" });
       const link = row.createSpan({ cls: "brewin-task-link brewin-paused-title", text: (isVice(habit) ? "🚭 " : "") + habit.title });
       link.addEventListener("click", () => this.openNote(habit.path));
-      row.createEl("button", { text: "Resume", cls: "brewin-chip brewin-chip-mini" }).addEventListener("click", async () => {
+      row.createEl("button", { text: "Resume", cls: "brewin-chip brewin-chip-mini" }).addEventListener("click", () => runAsync(async () => {
         await this.plugin.habits.setActive(habit, true);
         new Notice(`${habit.title} resumed.`);
-        this.render();
-      });
+        void this.render();
+      }));
     }
   }
 
@@ -330,11 +331,11 @@ export class HabitView extends ItemView {
         "While paused it isn't due, can't be missed, and doesn't count toward the backlog or a perfect day. " +
         "Its history is kept, and you can resume it from the Paused list.",
       cta: "Pause",
-      onConfirm: async () => {
+      onConfirm: () => runAsync(async () => {
         await this.plugin.habits.setActive(habit, false);
         new Notice(`${habit.title} paused.`);
-        this.render();
-      },
+        void this.render();
+      }),
     }).open();
   }
 
@@ -348,7 +349,7 @@ export class HabitView extends ItemView {
     const change = await this.plugin.habits.mark(habit, action, today);
     if (!change) return;
     await this.settle(change, today);
-    this.render();
+    void this.render();
   }
 
   /** Settle rewards for one write. `before`/`after` come from the file itself (never the possibly
@@ -374,7 +375,7 @@ export class HabitView extends ItemView {
     if (!change) return;
     await this.settle(change, dateISO);
     new Notice(`${habit.title}: ${dateISO} updated.`);
-    this.render();
+    void this.render();
   }
 
   private heatmap(parent: HTMLElement, habit: Habit, today: string): void {
@@ -420,6 +421,6 @@ export class HabitView extends ItemView {
 
   private openNote(path: string): void {
     const f = this.app.vault.getAbstractFileByPath(path);
-    if (f instanceof TFile) this.app.workspace.getLeaf(false).openFile(f);
+    if (f instanceof TFile) void this.app.workspace.getLeaf(false).openFile(f);
   }
 }

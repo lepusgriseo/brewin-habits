@@ -96,7 +96,7 @@ export class BacklogStore {
   private readNote(name: string): Record<string, unknown> {
     const file = this.app.vault.getAbstractFileByPath(this.path(name));
     if (!(file instanceof TFile)) return {};
-    return (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
+    return (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {});
   }
 
   /** Everything the sibling plugins report. All-zero if a sibling hasn't written yet or isn't
