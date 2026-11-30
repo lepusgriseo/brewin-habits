@@ -1,9 +1,9 @@
 {
   "id": "brewin-habits",
   "name": "Brewin Habits",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "minAppVersion": "1.4.0",
-  "description": "First-party habit tracker: build habits and vices, streaks, a year heatmap, pausing, and a points-based reward economy with a chance-based cash-in, docked by cross-plugin backlog.",
+  "description": "Track habits and vices with streaks, a year heatmap and pausing, and earn points toward rewards you cash in by chance. Optionally docked by backlog from other Brewin plugins.",
   "author": "lepusalbus",
   "isDesktopOnly": false
 }

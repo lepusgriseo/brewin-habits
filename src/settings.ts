@@ -36,7 +36,7 @@ export interface BrewinHabitsSettings {
 }
 
 export const DEFAULT_SETTINGS: BrewinHabitsSettings = {
-  habitsFolder: "00_Systems/Habits",
+  habitsFolder: "Habits",
   firstDayOfWeek: 1,
   heatmapWeeks: 16,
   pointsPerCompletion: 5,
@@ -44,7 +44,7 @@ export const DEFAULT_SETTINGS: BrewinHabitsSettings = {
   rewardBaseChance: 90,
   rewardChancePenaltyPerVice: 15,
   rewardMinChance: 10,
-  accountabilityFolder: "00_Systems/Accountability",
+  accountabilityFolder: "Accountability",
   backlogWindowDays: 7,
   rewardChancePenaltyPerBacklogItem: 5,
   rewardBacklogBlockThreshold: 10,
@@ -59,7 +59,6 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "Brewin Habits" });
 
     // Whole-number setting clamped to [min, max]; anything else falls back to the default.
     const rewardNum = (
@@ -107,7 +106,7 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
 
     rewardNum("Heatmap weeks", "How many weeks each habit card's heatmap shows (4–53).", "heatmapWeeks", 4, 53, 16);
 
-    containerEl.createEl("h3", { text: "Habit rewards" });
+    new Setting(containerEl).setName("Habit rewards").setHeading();
     containerEl.createEl("p", {
       cls: "setting-item-description",
       text:
@@ -147,7 +146,7 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
     );
     rewardNum("Minimum chance (%)", "The chance never drops below this, no matter how many vices slip.", "rewardMinChance", 1, 100, 10);
 
-    containerEl.createEl("h3", { text: "Cross-plugin backlog" });
+    new Setting(containerEl).setName("Cross-plugin backlog").setHeading();
     containerEl.createEl("p", {
       cls: "setting-item-description",
       text:

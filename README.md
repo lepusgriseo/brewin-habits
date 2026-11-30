@@ -23,7 +23,7 @@ An Obsidian plugin that tracks habits and vices as notes, and pays you in points
 - **Cross-plugin backlog.** Falling behind also lowers the odds: each build habit that missed a due
   day in the last week (counted once, and never for today, which is still open), plus overdue tasks
   from Brewin Planner and missed sessions from Brewin Fitness, read from sibling notes in a shared
-  folder. Past a threshold a cash-in is refused outright. All of it can be switched off.
+  folder (`Accountability` by default). Without those plugins it counts your habits alone. Past a threshold a cash-in is refused outright. All of it can be switched off.
 - **Weekly review.** A command writes a frozen summary of the week's habits into the review note.
 - **The day note and the reviews.** A read-only `api.day("YYYY-MM-DD")` returns the habits due that
   day — what was logged, hit / missed / pending, a vice's slip, and the streak as it stood that day.
@@ -68,9 +68,10 @@ information.
 
 ## Installing
 
-Not in the community directory. Install from this repository with
-[BRAT](https://github.com/TfTHacker/obsidian42-brat), or copy `main.js`, `manifest.json` and
-`styles.css` into `<vault>/.obsidian/plugins/brewin-habits/` and enable it.
+In Obsidian, open *Settings → Community plugins → Browse* and search for **Brewin Habits**. Until it
+is listed there, install it from this repository with [BRAT](https://github.com/TfTHacker/obsidian42-brat),
+or copy `main.js`, `manifest.json` and `styles.css` from the latest release into
+`<vault>/.obsidian/plugins/brewin-habits/` and enable it.
 
 ## Building
 
@@ -91,7 +92,7 @@ points and dropped quick repeat taps.
 
 ## Caveats
 
-Written for one vault, so the default folders match its layout; they are settings. The reward odds
+Every folder is a setting; habits default to `Habits/`. The reward odds
 are deliberately punitive — that was the point. No support is promised.
 
 MIT licensed.
