@@ -54,7 +54,9 @@ export class HabitModal extends Modal {
       );
 
     new Setting(contentEl).setName("Cadence").setDesc("When is it due?").addDropdown((d) => {
-      Object.keys(CADENCE_PRESETS).forEach((k) => d.addOption(CADENCE_PRESETS[k], k));
+      Object.keys(CADENCE_PRESETS).forEach((k) => {
+        d.addOption(CADENCE_PRESETS[k], k);
+      });
       d.setValue(this.cadence).onChange((v) => (this.cadence = v));
     });
 

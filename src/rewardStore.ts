@@ -123,8 +123,8 @@ export class RewardStore {
   private async update(change: (current: RewardsState) => RewardsState | null): Promise<RewardsState | null> {
     const file = await this.ensureFile();
     let next = null as RewardsState | null;
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
-      next = change(stateFromFrontmatter(fm as Record<string, unknown>));
+    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+      next = change(stateFromFrontmatter(fm));
       if (!next) return;
       fm.points = Math.round(next.points);
       fm.rewards = next.rewards;

@@ -110,8 +110,8 @@ export class HabitStore {
     const file = this.fileFor(habit);
     if (!file) return null;
     let result = null as HabitChange | null;
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
-      const before = habitFromFrontmatter(fm as Record<string, unknown>, file.path, file.basename);
+    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+      const before = habitFromFrontmatter(fm, file.path, file.basename);
       const log = change(before);
       // Write a plain sorted object so the YAML stays tidy.
       const sorted: Record<string, number> = {};
@@ -136,7 +136,7 @@ export class HabitStore {
   async setActive(habit: Habit, active: boolean): Promise<void> {
     const file = this.fileFor(habit);
     if (!file) return;
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
       fm.active = active;
       fm.modified = todayISO();
     });

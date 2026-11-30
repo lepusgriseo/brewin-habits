@@ -147,7 +147,7 @@ export default class BrewinHabitsPlugin extends Plugin {
    * Mon–Sun bounds, or null when nothing resolves.
    */
   private resolveReviewWeek(file: TFile): { label: string; start: string; end: string } | null {
-    const fmWeek = this.app.metadataCache.getFileCache(file)?.frontmatter?.Week;
+    const fmWeek: unknown = this.app.metadataCache.getFileCache(file)?.frontmatter?.Week;
     const fromFm = fmWeek != null ? weekRange(String(fmWeek)) : null;
     if (fromFm) return { label: String(fmWeek).trim(), ...fromFm };
 
@@ -185,7 +185,7 @@ export default class BrewinHabitsPlugin extends Plugin {
   }
 
   async loadSettings(): Promise<void> {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, (await this.loadData()) as Partial<BrewinHabitsSettings> | null);
   }
 
   async saveSettings(): Promise<void> {

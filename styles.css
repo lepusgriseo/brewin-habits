@@ -51,7 +51,8 @@
   font-size: var(--font-ui-small);
 }
 .brewin-empty-small { color: var(--text-muted); font-size: var(--font-ui-smaller); padding: 4px 2px 8px; }
-.brewin-hidden { display: none !important; }
+/* `:is(*, #brewin-never)` gives a rule ID weight, so it beats any class-based rule without !important. No element has that id. */
+.brewin-hidden:is(*, #brewin-never) { display: none; }
 .brewin-disabled { opacity: 0.45; pointer-events: none; }
 .brewin-task-link { cursor: pointer; }
 .brewin-task-link:hover { color: var(--text-accent); text-decoration: underline; }

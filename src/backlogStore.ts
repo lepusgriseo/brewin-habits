@@ -85,7 +85,7 @@ export class BacklogStore {
     if (fm.habits_behind !== undefined && num(fm.habits_behind) === behind && num(fm.due_unmet_count) === dueUnmet && num(fm.backlog_days) === backlogDays) {
       return;
     }
-    await this.app.fileManager.processFrontMatter(file, (f) => {
+    await this.app.fileManager.processFrontMatter(file, (f: Record<string, unknown>) => {
       f.habits_behind = behind;
       f.due_unmet_count = dueUnmet;
       f.backlog_days = backlogDays;

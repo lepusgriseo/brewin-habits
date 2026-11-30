@@ -1,7 +1,7 @@
 {
   "id": "brewin-habits",
   "name": "Brewin Habits",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "minAppVersion": "1.13.0",
   "description": "Track habits and vices with streaks, a year heatmap and pausing, and earn points toward rewards you cash in by chance. Optionally docked by backlog from other Brewin plugins.",
   "author": "lepusalbus",
