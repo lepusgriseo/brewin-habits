@@ -11,6 +11,8 @@ import type BrewinHabitsPlugin from "./main";
 import type { HabitChange } from "./habitStore";
 import { Habit, Reward } from "./types";
 import { runAsync } from "./runAsync";
+import { amountText, StackDay, StepView } from "./stack";
+import { StackModal } from "./stackModal";
 
 export const HABIT_VIEW_TYPE = "brewin-habits";
 
@@ -42,6 +44,8 @@ function iconButton(parent: HTMLElement, glyph: string, label: string, extraCls 
 export class HabitView extends ItemView {
   /** Starts folded: the habits are what you come here to act on, not the catalogue. */
   private rewardsOpen = loadRewardsOpen(this.app);
+  /** Finished routines start folded to one line; these were opened again. */
+  private openStacks = new Set<string>();
 
   constructor(leaf: WorkspaceLeaf, private plugin: BrewinHabitsPlugin) {
     super(leaf);
@@ -71,7 +75,11 @@ export class HabitView extends ItemView {
     toolbar.createEl("button", { text: "＋ New habit", cls: "mod-cta" }).addEventListener("click", () => {
       new HabitModal(this.app, this.plugin.habits, () => runAsync(async () => this.render())).open();
     });
+    toolbar.createEl("button", { text: "＋ Routine", cls: "brewin-chip brewin-chip-mini" }).addEventListener("click", () => this.plugin.newRoutine());
     iconButton(toolbar, "⟳", "Refresh").addEventListener("click", () => runAsync(async () => this.render()));
+
+    // Routines first: they're what to do next, in order.
+    for (const day of this.plugin.stackDays(today)) this.stackCard(root, day);
 
     const everything = this.plugin.habits.getHabits();
     const all = everything.filter((h) => h.active);
@@ -307,6 +315,90 @@ export class HabitView extends ItemView {
     this.heatmap(card, habit, today);
   }
 
+  /**
+   * A routine's card: its next habit as one big tick, then every habit in order, each tickable (out
+   * of order too, when life demands it). Done, it folds to one ✓ line that opens again on a tap.
+   */
+  private stackCard(parent: HTMLElement, day: StackDay): void {
+    const finished = day.total > 0 && day.done === day.total;
+    const open = !finished || this.openStacks.has(day.path);
+    const card = parent.createDiv({ cls: "brewin-stack-card" + (finished ? " is-done" : "") });
+    const head = card.createDiv({ cls: "brewin-stack-head" });
+    const title = head.createDiv({ cls: "brewin-stack-title" });
+    title.createSpan({ text: `${finished ? "✓" : day.icon} ${day.title}` });
+    head.createSpan({ cls: "brewin-stack-count", text: `${day.done}/${day.total}`, attr: { "aria-label": `${day.done} of ${day.total} done` } });
+    if (finished) {
+      title.setAttr("role", "button");
+      title.setAttr("tabindex", "0");
+      title.setAttr("aria-expanded", String(open));
+      const toggle = () => {
+        if (open) this.openStacks.delete(day.path);
+        else this.openStacks.add(day.path);
+        void this.render();
+      };
+      title.addEventListener("click", toggle);
+      title.addEventListener("keydown", (e: KeyboardEvent) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggle();
+        }
+      });
+    }
+    iconButton(head, "⋯", `More actions for ${day.title}`, "brewin-habit-more").addEventListener("click", (evt) => {
+      const menu = new Menu();
+      menu.addItem((i) => i.setTitle("Edit routine…").setIcon("pencil").onClick(() => this.editStack(day.path)));
+      menu.addItem((i) => i.setTitle("Open note").setIcon("file-text").onClick(() => this.openNote(day.path)));
+      menu.showAtMouseEvent(evt);
+    });
+    if (!open) return;
+
+    if (day.next) {
+      const next = day.next;
+      const amount = amountText(next);
+      const big = card.createEl("button", { cls: "brewin-stack-next mod-cta" });
+      big.createSpan({ cls: "brewin-stack-next-label", text: "Next" });
+      big.createSpan({ cls: "brewin-stack-next-name", text: `✓ ${next.title}${amount ? " · " + amount : ""}` });
+      big.setAttr("aria-label", `Tick ${next.title}${amount ? ", " + amount : ""}, next in ${day.title}`);
+      big.addEventListener("click", () => runAsync(async () => this.tick(day.path, next.key)));
+    } else if (!day.total) {
+      card.createDiv({ cls: "brewin-empty-small", text: "Nothing in this routine is due today." });
+    }
+
+    const list = card.createDiv({ cls: "brewin-stack-steps", attr: { role: "list" } });
+    day.steps.forEach((s, i) => this.stackStep(list, day, s, i));
+  }
+
+  private stackStep(list: HTMLElement, day: StackDay, s: StepView, i: number): void {
+    const amount = amountText(s);
+    const isNext = day.next?.key === s.key;
+    const row = list.createDiv({
+      cls: "brewin-stack-step" + (s.done ? " is-done" : "") + (s.skip ? " is-skipped" : "") + (isNext ? " is-next" : ""),
+      attr: { role: "listitem" },
+    });
+    row.createSpan({ cls: "brewin-stack-step-n", text: String(i + 1) });
+    const box = row.createEl("button", { cls: "brewin-stack-tick" + (s.done ? " is-done" : ""), text: s.done ? "✓" : "" });
+    box.setAttr("role", "checkbox");
+    box.setAttr("aria-checked", String(s.done));
+    box.setAttr("aria-label", `${s.title}${amount ? ", " + amount : ""}`);
+    box.disabled = !!s.skip;
+    box.addEventListener("click", () => runAsync(async () => this.tick(day.path, s.key)));
+    row.createSpan({ cls: "brewin-stack-step-name", text: s.title });
+    const why = s.skip === "not-due" ? "not today" : s.skip === "paused" ? "paused" : s.skip === "vice" ? "a vice" : s.skip === "missing" ? "no such habit" : "";
+    const meta = [amount, why].filter(Boolean).join(" · ");
+    if (meta) row.createSpan({ cls: "brewin-stack-step-meta", text: meta });
+  }
+
+  private async tick(path: string, key: string): Promise<void> {
+    const msg = await this.plugin.tickStep(path, key);
+    if (msg) new Notice(msg);
+    void this.render();
+  }
+
+  private editStack(path: string): void {
+    const stack = this.plugin.stacks.get(path);
+    if (stack) new StackModal(this.app, this.plugin, stack, () => runAsync(async () => this.render())).open();
+  }
+
   /** Paused habits stop counting as due, missed or behind, and drop out of the cards above — but
    *  stay listed here so they can be resumed, rather than vanishing. */
   private renderPaused(root: HTMLElement, paused: Habit[]): void {
@@ -355,10 +447,7 @@ export class HabitView extends ItemView {
   /** Settle rewards for one write. `before`/`after` come from the file itself (never the possibly
    *  stale cache); the habit list gets `after` substituted so the perfect-day check sees it. */
   private async settle(change: HabitChange, dateISO: string): Promise<void> {
-    const allHabits = this.plugin.habits
-      .getHabits()
-      .map((h) => (h.path === change.after.path ? { ...h, log: change.after.log } : h));
-    await this.plugin.rewards.recordHabitAction(change.before, change.after, allHabits, dateISO);
+    await this.plugin.settle(change, dateISO);
   }
 
   private openLogDay(habit: Habit, startDate: string): void {

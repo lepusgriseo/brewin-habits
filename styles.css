@@ -284,3 +284,54 @@ body.is-phone .brewin-habits,
 body.is-phone .brewin-analytics {
   padding-bottom: calc(var(--brewin-habits-navbar-room) + 32px);
 }
+
+/* ── Routines (habit stacks) ─────────────────────────────────────────────── */
+.brewin-stack-card {
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--interactive-accent);
+  border-radius: 10px;
+  background: var(--background-secondary);
+  padding: 10px 12px;
+  margin: 8px 0;
+}
+.brewin-stack-card.is-done { border-left-color: var(--color-green); padding: 6px 12px; }
+.brewin-stack-head { display: flex; align-items: center; gap: 8px; }
+.brewin-stack-title { flex: 1; min-width: 0; font-weight: 600; }
+.brewin-stack-card.is-done .brewin-stack-title { cursor: pointer; color: var(--text-muted); }
+.brewin-stack-count { font-size: var(--font-ui-smaller); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+button.brewin-stack-next.mod-cta {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; height: auto; margin: 8px 0 6px; padding: 8px 12px;
+  border-radius: 8px; text-align: left; white-space: normal;
+}
+.brewin-stack-next-label { font-size: var(--font-ui-smaller); opacity: 0.85; }
+.brewin-stack-next-name { font-size: var(--font-ui-medium); font-weight: 600; }
+.brewin-stack-steps { display: flex; flex-direction: column; gap: 2px; }
+.brewin-stack-step { display: flex; align-items: center; gap: 8px; padding: 3px 0; min-width: 0; }
+.brewin-stack-step-n { width: 1.4em; text-align: right; color: var(--text-faint); font-size: var(--font-ui-smaller); font-variant-numeric: tabular-nums; }
+button.brewin-stack-tick {
+  flex: 0 0 auto; width: 22px; height: 22px; padding: 0;
+  border-radius: 6px; border: 1px solid var(--text-faint); background: var(--background-primary);
+  box-shadow: none; color: var(--text-on-accent); font-size: 0.85em; line-height: 1;
+}
+button.brewin-stack-tick.is-done { background: var(--interactive-accent); border-color: transparent; }
+button.brewin-stack-tick:disabled { opacity: 0.4; cursor: default; }
+.brewin-stack-step-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.brewin-stack-step.is-next .brewin-stack-step-name { font-weight: 600; }
+.brewin-stack-step.is-done .brewin-stack-step-name { color: var(--text-muted); text-decoration: line-through; }
+.brewin-stack-step.is-skipped .brewin-stack-step-name { color: var(--text-faint); }
+.brewin-stack-step-meta { font-size: var(--font-ui-smaller); color: var(--text-muted); white-space: nowrap; }
+
+.brewin-stack-modal-label { margin: 12px 0 4px; font-weight: 600; font-size: var(--font-ui-small); }
+.brewin-stack-modal-list { display: flex; flex-direction: column; gap: 4px; }
+.brewin-stack-modal-row { display: flex; align-items: center; gap: 6px; }
+.brewin-stack-modal-n { width: 1.4em; text-align: right; color: var(--text-faint); }
+.brewin-stack-modal-name { flex: 1; min-width: 0; }
+input.brewin-stack-amount.brewin-stack-modal-input { width: 5.5em; font-size: 16px; }
+.brewin-stack-modal-unit { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.brewin-stack-modal-add { margin-top: 8px; }
+
+body.is-phone button.brewin-stack-tick { width: 44px; height: 44px; font-size: 1.1em; }
+body.is-phone .brewin-stack-step { min-height: 44px; }
+body.is-phone button.brewin-stack-next.mod-cta { min-height: 56px; }
+body.is-phone .brewin-stack-modal-row .brewin-icon-btn { min-width: 44px; min-height: 44px; }

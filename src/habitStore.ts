@@ -1,6 +1,7 @@
 import { App, normalizePath, TFile, TFolder } from "obsidian";
 import { BrewinHabitsSettings } from "./settings";
 import { habitFromFrontmatter, HABIT_TAG, withMarked, withValue } from "./habit";
+import { withAdded } from "./stack";
 import { todayISO } from "./dates";
 import { Habit, HabitKind, HabitPolarity } from "./types";
 import { notesIn } from "./notesIn";
@@ -126,6 +127,11 @@ export class HabitStore {
 
   async mark(habit: Habit, action: "toggle" | "inc" | "dec" | "clear", dateISO = todayISO()): Promise<HabitChange | null> {
     return this.applyLog(habit, (current) => withMarked(current, dateISO, action));
+  }
+
+  /** Add `delta` to one day — a routine's tick (an amount, or ±1 for a yes/no habit). */
+  async add(habit: Habit, delta: number, dateISO = todayISO()): Promise<HabitChange | null> {
+    return this.applyLog(habit, (current) => withAdded(current, dateISO, delta));
   }
 
   /** Set an absolute value for one day (back-filling a forgotten day). */

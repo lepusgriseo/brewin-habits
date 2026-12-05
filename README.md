@@ -31,6 +31,44 @@ An Obsidian plugin that tracks habits and vices as notes, and pays you in points
   with the streak as it stood at the end, for the weekly and monthly review notes. Both are called from
   dataviewjs.
 
+## Routines (habit stacks)
+
+A routine is a few habits done one after another at a set time of day: water then creatine in the
+morning, reading then the journal in the evening. Its card sits at the top of the Habits pane:
+
+- **The next habit is one big tick.** Under it, every habit of the routine in order, each with its own
+  box, so one can still be ticked out of order when the morning goes differently.
+- **A count habit logs the routine's amount.** Water's target may be 3000 ml a day, but the morning
+  routine logs 500 ml. Without an amount a tick logs the habit's own step. A yes/no habit counts as
+  done in the routine however it was ticked.
+- **The routine for this time of day comes first:** the morning one before the time in *Evening
+  routines from* (12:00 by default), the evening one from it. A finished routine folds to one ✓ line.
+- **Passed over today:** a habit that isn't due today, a paused one or a vice, each saying so.
+- **Points** settle exactly as for a tap on the habit's own card; unticking takes them back.
+
+Also on **Brewin Planner's Today** (1.75 and later) and in a **day note** that reads `api.stacks`, and
+as a command for the phone toolbar: *Tick the next habit in my routine*.
+
+A routine is a note in the habits folder:
+
+```yaml
+---
+tags: [habit-stack]
+when: morning            # morning | evening | anytime
+habits:                  # in order; drag them in Obsidian's properties panel to reorder
+  - "[[Drink water]]"
+  - "[[Creatine]]"
+amounts:                 # what one tick logs for a count habit
+  Drink water: 500
+  Creatine: 6.8
+log:                     # date → the habits ticked in this routine, written by the plugin
+  2026-09-24: [Drink water, Creatine]
+---
+```
+
+*＋ Routine* makes one; the ⋯ on its card edits it (name, when, habits in order with ↑ ↓, amounts)
+or deletes it (the note goes to the trash; the habits and their logs stay).
+
 ## The notes it reads
 
 A habit is a note tagged `habit` in the habits folder:
@@ -56,7 +94,8 @@ the same folder, so both are readable and editable without the plugin.
 ## Views, commands, settings
 
 Two views — the habits pane and the analytics heatmap — on the `flame` ribbon icon. Commands: *Open
-habits*, *New habit*, *Open analytics heatmap*, *Insert this week's habit summary*.
+habits*, *New habit*, *New routine (habit stack)*, *Tick the next habit in my routine*, *Open analytics
+heatmap*, *Insert this week's habit summary*.
 
 Settings cover the habits folder, the first day of the week, the heatmap length, the points economy
 (per completion, perfect-day bonus, base chance, penalty per vice, minimum chance) and the

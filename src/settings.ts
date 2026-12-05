@@ -8,6 +8,8 @@ export interface BrewinHabitsSettings {
   firstDayOfWeek: number;
   /** Weeks shown in the habit heatmap. */
   heatmapWeeks: number;
+  /** "HH:MM": before it the morning routine comes first, from it the evening one. */
+  eveningFrom: string;
 
   // ── Habit rewards ──────────────────────────────────────────────────────────
   /** Points earned when a due habit transitions from unsatisfied to satisfied. */
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: BrewinHabitsSettings = {
   habitsFolder: "Habits",
   firstDayOfWeek: 1,
   heatmapWeeks: 16,
+  eveningFrom: "12:00",
   pointsPerCompletion: 5,
   perfectDayBonus: 20,
   rewardBaseChance: 90,
@@ -100,6 +103,17 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
       )));
 
     rewardNum("Heatmap weeks", "How many weeks each habit card's heatmap shows (4–53).", "heatmapWeeks", 4, 53, 16);
+
+    defs.push(heading("Routines"));
+    defs.push(note("A routine (a habit stack) is a few habits done one after another, ticked off in order from one card at " +
+        "the top of the Habits pane, on Brewin Planner's Today and in the day note. Make one with ＋ Routine."));
+    defs.push(settingRow("Evening routines from", "Before this time (24-hour, e.g. 12:00) the morning routine comes first; from it, the evening one.", (s) => s.addText((t) =>
+        t.setValue(this.plugin.settings.eveningFrom).onChange(async (v) => {
+          if (!/^\d{1,2}:\d{2}$/.test(v.trim())) return;
+          this.plugin.settings.eveningFrom = v.trim();
+          await this.plugin.saveSettings();
+        })
+      )));
 
     defs.push(heading("Habit rewards"));
     defs.push(note("Points build up as habits are completed and spend on cashing in a reward you define " +
