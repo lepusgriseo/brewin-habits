@@ -1,7 +1,7 @@
 {
   "id": "brewin-habits",
   "name": "Brewin Habits",
-  "version": "1.9.0",
+  "version": "1.11.0",
   "minAppVersion": "1.13.0",
   "description": "Track habits and vices with streaks, a year heatmap, pausing and morning or evening routines ticked off in order, and earn points toward rewards you cash in by chance.",
   "author": "lepusalbus",

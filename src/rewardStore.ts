@@ -1,7 +1,7 @@
 import { App, normalizePath, TFile, TFolder } from "obsidian";
 import { BrewinHabitsSettings } from "./settings";
 import { coerceISO, todayISO } from "./dates";
-import { combinedChance, isBacklogBlocked, resolveCashIn, settleHabitAction, todaysChance, vicesSlippedOn } from "./rewards";
+import { combinedChance, isBacklogBlocked, resolveCashIn, settleHabitAction, todaysChance, vicesSlippedOn, refundWin } from "./rewards";
 import { backlogItemsFor, ExternalBacklog } from "./backlog";
 import { Habit, Redemption, Reward, RewardsState } from "./types";
 
@@ -194,6 +194,12 @@ export class RewardStore {
       this.settings.rewardChancePenaltyPerBacklogItem,
       this.settings.rewardMinChance
     );
+  }
+
+  /** Undo a won cash-in (refundWin). True when it was refunded. */
+  async refund(rewardName: string, dateISO: string): Promise<boolean> {
+    const next = await this.update((state) => refundWin(state, rewardName, dateISO));
+    return !!next;
   }
 
   async cashIn(

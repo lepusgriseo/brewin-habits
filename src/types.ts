@@ -8,6 +8,14 @@ export type HabitKind = "binary" | "count";
  */
 export type HabitPolarity = "build" | "avoid";
 
+/**
+ * How strict the streak is (`mode:`).
+ * `robot` — every due day without fail: any miss ends the streak. The default, and how it always was.
+ * `human` — one slip in any 7 days is forgiven: the streak pauses on it rather than ending. Two
+ * misses in a row, or a second miss within the week, end it — so every-other-day can't keep it alive.
+ */
+export type HabitMode = "robot" | "human";
+
 export interface Habit {
   path: string;
   title: string;
@@ -25,6 +33,16 @@ export interface Habit {
   active: boolean;
   created: string | null;
   modified: string | null;
+  /** date (ISO) → a short note on that day: how it went, or why it slipped (`notes:`). */
+  notes?: Record<string, string>;
+  /** The goal it serves, as a link path (`goal: "[[…]]"`, as projects join a goal). */
+  goal?: string | null;
+  /** The Self pillar it serves (`pillar:`), free text: "Body", "Mindset"… */
+  pillar?: string | null;
+  /** Robot (no slips) or Human (one slip a week forgiven). Absent = robot. */
+  mode?: HabitMode;
+  /** "HH:MM" to be reminded on a due day it isn't done yet (`remind_at:`); null for none. */
+  remindAt?: string | null;
 }
 
 // ── Habit rewards ────────────────────────────────────────────────────────────

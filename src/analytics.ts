@@ -1,8 +1,8 @@
 // Pure analytics for the heatmap dashboard. No Obsidian imports → unit-testable.
 
 import { addDays, formatISO, parseISO, shortDate } from "./dates";
-import { currentStreak, isBreach, isDueOn, isSatisfied, isVice, valueOn } from "./habit";
-import { Habit, HabitKind } from "./types";
+import { currentStreak, isBreach, isDueOn, isForgiven, modeOf, isSatisfied, isVice, valueOn, notesInRange } from "./habit";
+import { Habit, HabitKind, HabitMode } from "./types";
 
 export interface DayScore {
   date: string;
@@ -115,6 +115,8 @@ export interface HabitWeekRow {
   hit: number;
   /** Past due-days that were not satisfied. Vice → over-allowance days. */
   missed: number;
+  /** Of those, how many Human mode forgave (the streak paused instead of ending). */
+  forgiven: number;
   /** Due-days a vice went over its allowance (0 for a normal habit). */
   slips: number;
   /** Due-days still ahead this week, or today not yet satisfied — no verdict. */
@@ -152,6 +154,7 @@ export function weekHabitReview(
     let hit = 0;
     let missed = 0;
     let slips = 0;
+    let forgiven = 0;
     let pending = 0;
     for (const iso of days) {
       if (!isDueOn(h, iso)) continue;
@@ -160,9 +163,10 @@ export function weekHabitReview(
       if (iso > todayISO) pending++;
       else if (iso === todayISO) isSatisfied(h, iso) ? hit++ : pending++;
       else isSatisfied(h, iso) ? hit++ : missed++;
+      if (isForgiven(h, iso, todayISO)) forgiven++;
     }
     if (!due) continue;
-    perHabit.push({ habit: h, due, hit, missed, slips, pending, streak: currentStreak(h, todayISO) });
+    perHabit.push({ habit: h, due, hit, missed, forgiven, slips, pending, streak: currentStreak(h, todayISO) });
   }
   perHabit.sort((a, b) => a.habit.title.localeCompare(b.habit.title));
 
@@ -184,6 +188,10 @@ export interface HabitDayRow {
   verdict: "hit" | "missed" | "pending";
   /** A vice went over its allowance that day. */
   slipped: boolean;
+  /** Human mode forgave that day's miss. */
+  forgiven: boolean;
+  /** "robot" or "human". */
+  mode: HabitMode;
   /** The streak as it stood on that day (as of today, for a future day). */
   streak: number;
 }
@@ -200,6 +208,8 @@ export function dayHabitReview(habits: Habit[], dateISO: string, todayISO: strin
     unit: r.habit.unit,
     verdict: r.hit ? "hit" : r.missed ? "missed" : "pending",
     slipped: r.slips > 0,
+    forgiven: r.forgiven > 0,
+    mode: modeOf(r.habit),
     streak: dateISO < todayISO ? currentStreak(r.habit, dateISO) : r.streak,
   }));
 }
@@ -214,6 +224,8 @@ export interface HabitRangeRow {
   due: number;
   hit: number;
   missed: number;
+  /** Of the missed (or, for a vice, slipped) days, how many Human mode forgave. */
+  forgiven: number;
   slips: number;
   pending: number;
   /** The streak as it stood on the range's last day (as of today, while the range is still running). */
@@ -223,6 +235,8 @@ export interface HabitRangeRow {
 export interface HabitRangeReview {
   rows: HabitRangeRow[];
   totals: HeatStats;
+  /** Notes written on days in the range, oldest first. Added in 1.10.0. */
+  notes: ReturnType<typeof notesInRange>;
 }
 
 /** Every habit due in [fromISO, toISO] and how it went — `weekHabitReview` over any range. */
@@ -237,11 +251,13 @@ export function rangeHabitReview(habits: Habit[], fromISO: string, toISO: string
       due: x.due,
       hit: x.hit,
       missed: x.missed,
+      forgiven: x.forgiven,
       slips: x.slips,
       pending: x.pending,
       streak: toISO < todayISO ? currentStreak(x.habit, toISO) : x.streak,
     })),
     totals: r.totals,
+    notes: notesInRange(habits.filter((h) => h.active), fromISO, toISO),
   };
 }
 
@@ -268,7 +284,7 @@ export function formatWeekHabitBlock(
     const vice = isVice(row.habit);
     const name = vice ? `${row.habit.title} (avoid)` : row.habit.title;
     const hit = vice ? `${row.hit} clean` : String(row.hit);
-    const missed = vice ? plural(row.slips, "slip") : String(row.missed);
+    const missed = (vice ? plural(row.slips, "slip") : String(row.missed)) + (row.forgiven ? ` (${row.forgiven} forgiven)` : "");
     lines.push(`| ${name} | ${hit} | ${missed} | ${row.streak} |`);
   }
 

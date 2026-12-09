@@ -1,5 +1,5 @@
 import { App, Modal } from "obsidian";
-import { isVice, valueOn } from "./habit";
+import { isVice, parseAmount, valueOn } from "./habit";
 import { todayISO } from "./dates";
 import { Habit } from "./types";
 import { runAsync } from "./runAsync";
@@ -12,29 +12,34 @@ import { runAsync } from "./runAsync";
 export class LogDayModal extends Modal {
   private date: string;
   private value: number;
+  private note = "";
 
   constructor(
     app: App,
     private habit: Habit,
     startDate: string,
-    private onSave: (dateISO: string, value: number) => void | Promise<void>
+    private onSave: (dateISO: string, value: number, note: string) => void | Promise<void>
   ) {
     super(app);
     const today = todayISO();
     this.date = !startDate || startDate > today ? today : startDate;
     this.value = valueOn(habit, this.date);
+    this.note = habit.notes?.[this.date] ?? "";
   }
 
   onOpen(): void {
     const { contentEl } = this;
     this.modalEl.addClass("brewin-habits-modal");
     const vice = isVice(this.habit);
-    contentEl.createEl("h3", { text: `Log a day — ${this.habit.title}` });
+    const today = this.date === todayISO() && this.habit.kind === "count";
+    contentEl.createEl("h3", { text: today ? `How much today — ${this.habit.title}` : `Log a day — ${this.habit.title}` });
     contentEl.createEl("p", {
       cls: "setting-item-description",
-      text: vice
-        ? "Record a day you slipped and forgot to log at the time."
-        : "Record a day you did this and forgot to tick it at the time.",
+      text: today
+        ? "Type today's total: it replaces what's logged. Pick another date to fill in a past day."
+        : vice
+          ? "Record a day you slipped and forgot to log at the time."
+          : "Record a day you did this and forgot to tick it at the time.",
     });
 
     const dateRow = contentEl.createDiv({ cls: "brewin-logday-row" });
@@ -46,6 +51,13 @@ export class LogDayModal extends Modal {
 
     const valRow = contentEl.createDiv({ cls: "brewin-logday-row" });
     const note = contentEl.createDiv({ cls: "brewin-logday-note setting-item-description" });
+    // A line on the day: kept with the habit and listed under Reflections in the weekly review.
+    const noteInput = contentEl.createEl("textarea", {
+      cls: "brewin-logday-text",
+      attr: { rows: "2", placeholder: vice ? "What led to it? (optional)" : "How it went, or why it slipped (optional)", "aria-label": "Note on the day" },
+    });
+    noteInput.value = this.note;
+    noteInput.addEventListener("input", () => (this.note = noteInput.value));
 
     const renderValue = () => {
       valRow.empty();
@@ -58,12 +70,10 @@ export class LogDayModal extends Modal {
       } else {
         valRow.createEl("label", { text: "Amount" });
         // A text field with a numeric keypad, not type=number — on iOS that zooms the page on focus.
-        const num = valRow.createEl("input", { type: "text", attr: { inputmode: "numeric" } });
+        const num = valRow.createEl("input", { type: "text", attr: { inputmode: "decimal" } });
         num.value = String(this.value || 0);
-        num.addEventListener("input", () => {
-          const n = Number(num.value);
-          this.value = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-        });
+        num.addEventListener("input", () => (this.value = parseAmount(num.value) ?? 0));
+        if (this.date === todayISO()) window.setTimeout(() => num.select(), 0);
         if (this.habit.unit) valRow.createSpan({ cls: "brewin-logday-unit", text: this.habit.unit });
       }
     };
@@ -78,6 +88,8 @@ export class LogDayModal extends Modal {
     dateInput.addEventListener("change", () => {
       this.date = dateInput.value || this.date;
       this.value = valueOn(this.habit, this.date);
+      this.note = this.habit.notes?.[this.date] ?? "";
+      noteInput.value = this.note;
       renderValue();
       renderNote();
     });
@@ -88,7 +100,7 @@ export class LogDayModal extends Modal {
     const btns = contentEl.createDiv({ cls: "brewin-capture-buttons" });
     btns.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
     btns.createEl("button", { text: "Save", cls: "mod-cta" }).addEventListener("click", () => runAsync(async () => {
-      await this.onSave(this.date, this.value);
+      await this.onSave(this.date, this.value, this.note);
       this.close();
     }));
   }

@@ -175,3 +175,59 @@ export function resolveCashIn(
     },
   };
 }
+
+// ── Said on screen ────────────────────────────────────────────────────────────
+
+export interface EconomySettings {
+  pointsPerCompletion: number;
+  perfectDayBonus: number;
+  rewardBaseChance: number;
+  rewardChancePenaltyPerVice: number;
+  rewardMinChance: number;
+  rewardChancePenaltyPerBacklogItem: number;
+  rewardBacklogBlockThreshold: number;
+  crossPluginBacklogEnabled: boolean;
+}
+
+/** How points work, from the settings in force, one rule per line. */
+export function economyRules(s: EconomySettings): string[] {
+  const lines = [
+    `Each habit done earns ${s.pointsPerCompletion} points; unticking it takes them back.`,
+    `A perfect day (every habit due done, no vice over its limit) adds ${s.perfectDayBonus} more.`,
+    `Cashing in a reward spends its points whether you win or not. The chance starts at ${s.rewardBaseChance}%.`,
+    `Each vice slipped today takes ${s.rewardChancePenaltyPerVice} points off the chance.`,
+  ];
+  if (s.crossPluginBacklogEnabled) {
+    lines.push(
+      `Each backlog item (a habit behind, a task overdue, a workout missed) takes ${s.rewardChancePenaltyPerBacklogItem} off.` +
+        (s.rewardBacklogBlockThreshold > 0 ? ` At ${s.rewardBacklogBlockThreshold} items, cashing in is locked until you catch up.` : "")
+    );
+  }
+  lines.push(`The chance never goes below ${s.rewardMinChance}%.`);
+  return lines;
+}
+
+/** Today's chance as a sum: "90% − 1 vice × 15 − 3 backlog × 5 = 60%". */
+export function chanceSum(s: EconomySettings, vices: number, backlog: number): string {
+  const parts = [`${s.rewardBaseChance}%`];
+  if (vices) parts.push(`${vices} vice${vices === 1 ? "" : "s"} × ${s.rewardChancePenaltyPerVice}`);
+  const items = s.crossPluginBacklogEnabled ? backlog : 0;
+  if (items) parts.push(`${items} backlog × ${s.rewardChancePenaltyPerBacklogItem}`);
+  const result = s.crossPluginBacklogEnabled
+    ? combinedChance(vices, items, s.rewardBaseChance, s.rewardChancePenaltyPerVice, s.rewardChancePenaltyPerBacklogItem, s.rewardMinChance)
+    : todaysChance(vices, s.rewardBaseChance, s.rewardChancePenaltyPerVice, s.rewardMinChance);
+  const raw = s.rewardBaseChance - vices * s.rewardChancePenaltyPerVice - items * s.rewardChancePenaltyPerBacklogItem;
+  return parts.length === 1 ? `${result}%` : `${parts.join(" − ")} = ${result}%${raw < result ? ` (the floor)` : ""}`;
+}
+
+/**
+ * Take back a WON cash-in: its points return and the redemption goes. A lost one can't be undone —
+ * undoing a loss and drawing again would make the chance meaningless. Matches the newest redemption
+ * of that reward on that date that was won; null when there isn't one.
+ */
+export function refundWin(state: RewardsState, rewardName: string, dateISO: string): RewardsState | null {
+  const i = state.redemptions.findIndex((r) => r.reward === rewardName && r.date === dateISO && r.won);
+  if (i < 0) return null;
+  const r = state.redemptions[i];
+  return { ...state, points: state.points + r.cost, redemptions: state.redemptions.filter((_, j) => j !== i) };
+}

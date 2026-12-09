@@ -1,6 +1,6 @@
 {
   "name": "brewin-habits",
-  "version": "1.9.0",
+  "version": "1.11.0",
   "description": "First-party habit tracker + reward economy for Obsidian",
   "main": "main.js",
   "type": "module",

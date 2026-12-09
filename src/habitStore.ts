@@ -1,9 +1,9 @@
 import { App, normalizePath, TFile, TFolder } from "obsidian";
 import { BrewinHabitsSettings } from "./settings";
-import { habitFromFrontmatter, HABIT_TAG, withMarked, withValue } from "./habit";
+import { habitFromFrontmatter, HABIT_TAG, withMarked, withValue, withNote } from "./habit";
 import { withAdded } from "./stack";
 import { todayISO } from "./dates";
-import { Habit, HabitKind, HabitPolarity } from "./types";
+import { Habit, HabitKind, HabitMode, HabitPolarity } from "./types";
 import { notesIn } from "./notesIn";
 
 export interface NewHabitFields {
@@ -14,6 +14,11 @@ export interface NewHabitFields {
   target: number;
   unit: string;
   step: number;
+  /** "HH:MM" or null. */
+  remindAt?: string | null;
+  pillar?: string | null;
+  /** Human writes `mode: human`; Robot (the default) writes nothing. */
+  mode?: HabitMode;
 }
 
 /** What one write changed: the habit as the file had it just before, and just after. */
@@ -29,7 +34,7 @@ export class HabitStore {
    * which is how taps once earned no points and a quick second ＋ overwrote the first. Reads apply
    * these until the cache reports the file changed (`forget`), at which point the cache is current.
    */
-  private written = new Map<string, Partial<Pick<Habit, "log" | "active">>>();
+  private written = new Map<string, Partial<Pick<Habit, "log" | "active" | "notes" | "mode">>>();
 
   constructor(private app: App, private settings: BrewinHabitsSettings) {}
 
@@ -93,6 +98,9 @@ export class HabitStore {
     } else if (f.polarity === "avoid") {
       lines.push(`target: ${f.target}`); // a binary vice's allowance (normally 0)
     }
+    if (f.mode === "human") lines.push("mode: human");
+    if (f.remindAt) lines.push(`remind_at: "${f.remindAt}"`);
+    if (f.pillar) lines.push(`pillar: ${JSON.stringify(f.pillar)}`);
     lines.push("log:", "active: true", `created: ${today}`, `modified: ${today}`, "---", "", `# ${f.title}`, "");
     return this.app.vault.create(path, lines.join("\n"));
   }
@@ -137,6 +145,33 @@ export class HabitStore {
   /** Set an absolute value for one day (back-filling a forgotten day). */
   async setValue(habit: Habit, dateISO: string, value: number): Promise<HabitChange | null> {
     return this.applyLog(habit, (current) => withValue(current, dateISO, value));
+  }
+
+  /** Write (or, blank, remove) the note on one day, against the note's current frontmatter. */
+  async setNote(habit: Habit, dateISO: string, text: string): Promise<void> {
+    const file = this.fileFor(habit);
+    if (!file) return;
+    let notes: Record<string, string> = {};
+    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+      const current = habitFromFrontmatter(fm, file.path, file.basename);
+      notes = withNote(current.notes, dateISO, text);
+      if (Object.keys(notes).length) fm.notes = notes;
+      else delete fm.notes;
+      fm.modified = todayISO();
+    });
+    this.written.set(file.path, { ...this.written.get(file.path), notes });
+  }
+
+  /** Robot or Human mode. Robot is the default, so it removes the property rather than writing it. */
+  async setMode(habit: Habit, mode: HabitMode): Promise<void> {
+    const file = this.fileFor(habit);
+    if (!file) return;
+    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+      if (mode === "human") fm.mode = "human";
+      else delete fm.mode;
+      fm.modified = todayISO();
+    });
+    this.written.set(file.path, { ...this.written.get(file.path), mode });
   }
 
   async setActive(habit: Habit, active: boolean): Promise<void> {

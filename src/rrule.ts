@@ -268,3 +268,78 @@ export function nextOccurrenceISO(
   const next = nextAfter(rule, start, after);
   return next ? formatISO(next) : null;
 }
+
+// ── In plain words ─────────────────────────────────────────────────────────────
+
+const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function ordinalWord(n: number): string {
+  if (n === -1) return "last";
+  if (n === -2) return "second-to-last";
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+/**
+ * A cadence as a person would say it: "Every day", "Weekdays", "Mon, Wed, Fri", "Every 2 weeks:
+ * Sat", "Last Sunday of the month", "Monthly on the 1st and 15th". Falls back to the rule itself.
+ */
+export function describeCadence(input: string | null | undefined): string {
+  const r = parseRRule(input);
+  if (!r) return input ? String(input) : "No cadence";
+  const every = (unit: string) => (r.interval > 1 ? `Every ${r.interval} ${unit}s` : `Every ${unit}`);
+  if (r.freq === "DAILY") return r.interval > 1 ? `Every ${r.interval} days` : "Every day";
+  if (r.freq === "WEEKLY") {
+    // Monday first, as a week is read.
+    const days = [...new Set(r.byday.map((b) => b.weekday))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+    let which: string;
+    if (!days.length) which = "";
+    else if (days.length === 7) which = "every day";
+    else if (days.join() === "1,2,3,4,5") which = "weekdays";
+    else if (days.join() === "6,0") which = "weekends";
+    else which = days.map((d) => DAY_SHORT[d]).join(", ");
+    if (r.interval > 1) return `${every("week")}${which ? `: ${which}` : ""}`;
+    if (!which) return "Once a week";
+    return which[0].toUpperCase() + which.slice(1);
+  }
+  if (r.freq === "MONTHLY") {
+    const ord = r.byday.filter((b) => b.ordinal != null);
+    const lead = r.interval > 1 ? `Every ${r.interval} months` : "Monthly";
+    if (ord.length) {
+      const words = ord.map((b) => `${ordinalWord(b.ordinal!)} ${DAY_LONG[b.weekday]}`).join(" and ");
+      return r.interval > 1 ? `${lead}, the ${words}` : `${words[0].toUpperCase()}${words.slice(1)} of the month`;
+    }
+    if (r.bymonthday.length) {
+      const days = r.bymonthday.map((d) => (d < 0 ? (d === -1 ? "last day" : `${ordinalWord(-d)}-to-last day`) : ordinalWord(d)));
+      return `${lead} on the ${days.length > 1 ? days.slice(0, -1).join(", ") + " and " + days[days.length - 1] : days[0]}`;
+    }
+    return lead;
+  }
+  return r.interval > 1 ? `Every ${r.interval} years` : "Yearly";
+}
+
+/** describeCadence for the middle of a sentence: "every day", but day names keep their capitals. */
+export function cadenceInSentence(input: string | null | undefined): string {
+  const w = describeCadence(input);
+  return /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(w) ? w : w[0].toLowerCase() + w.slice(1);
+}
+
+/** Weekdays (0 = Sunday … 6 = Saturday) → a weekly rule; all seven or none → every day. */
+export function weeklyRule(days: readonly number[]): string {
+  const set = [...new Set(days)].filter((d) => d >= 0 && d <= 6);
+  if (!set.length || set.length === 7) return "FREQ=DAILY";
+  // Written Monday first, as the presets are.
+  const order = set.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  return `FREQ=WEEKLY;BYDAY=${order.map((d) => WEEKDAY_CODES[d]).join(",")}`;
+}
+
+/** The weekdays a plain weekly or daily rule is due on, or null for anything else (monthly, every 2 weeks…). */
+export function ruleDays(input: string): number[] | null {
+  const r = parseRRule(input);
+  if (!r || r.interval > 1) return null;
+  if (r.freq === "DAILY") return [0, 1, 2, 3, 4, 5, 6];
+  if (r.freq === "WEEKLY" && r.byday.length && r.byday.every((b) => b.ordinal == null)) return [...new Set(r.byday.map((b) => b.weekday))].sort();
+  return null;
+}

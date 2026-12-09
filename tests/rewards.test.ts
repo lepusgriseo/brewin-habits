@@ -255,3 +255,15 @@ test("settleHabitAction: nothing is earned for a day the habit wasn't due", () =
   const s = settleHabitAction(state(), before, after, [after], TODAY, 5, 20);
   assert.equal(s.points, 0);
 });
+
+test("economyRules / chanceSum: said from the settings in force", async () => {
+  const { economyRules, chanceSum } = await import("../src/rewards");
+  const s = { pointsPerCompletion: 5, perfectDayBonus: 20, rewardBaseChance: 90, rewardChancePenaltyPerVice: 15, rewardMinChance: 10, rewardChancePenaltyPerBacklogItem: 5, rewardBacklogBlockThreshold: 10, crossPluginBacklogEnabled: true };
+  const rules = economyRules(s);
+  assert.match(rules[0], /earns 5 points/);
+  assert.match(rules.join(" "), /At 10 items, cashing in is locked/);
+  assert.equal(chanceSum(s, 0, 0), "90%");
+  assert.equal(chanceSum(s, 1, 3), "90% − 1 vice × 15 − 3 backlog × 5 = 60%");
+  assert.equal(chanceSum(s, 6, 0), "90% − 6 vices × 15 = 10% (the floor)");
+  assert.doesNotMatch(economyRules({ ...s, crossPluginBacklogEnabled: false }).join(" "), /backlog/);
+});

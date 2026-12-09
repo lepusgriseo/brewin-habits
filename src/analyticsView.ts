@@ -37,7 +37,7 @@ export class AnalyticsView extends ItemView {
     root.addClass("brewin-analytics");
 
     const today = todayISO();
-    const all = this.plugin.habits.getHabits();
+    const all = this.plugin.habits.getHabits().filter((h) => this.plugin.settings.vicesOn || !isVice(h));
 
     // ── Toolbar: which habit(s) to show ──
     const bar = root.createDiv({ cls: "brewin-toolbar" });
@@ -56,7 +56,7 @@ export class AnalyticsView extends ItemView {
     refresh.addEventListener("click", () => this.render());
 
     if (!all.length) {
-      root.createDiv({ cls: "brewin-empty", text: "No habits yet — the heatmap fills in as you track them." });
+      root.createDiv({ cls: "brewin-empty", text: "No habits yet. Make one in the Habits view (＋ New habit); this page then shows a year of each one, a square a day, with your full days and best run." });
       return;
     }
 

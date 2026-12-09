@@ -17,7 +17,7 @@
 // are no longer part of the penalty.
 
 import { addDays, formatISO, parseISO } from "./dates";
-import { isDueOn, isSatisfied, isVice } from "./habit";
+import { isDueOn, isForgiven, isSatisfied, isVice } from "./habit";
 import { Habit } from "./types";
 
 /** Active BUILD habits due today but not yet satisfied. */
@@ -38,7 +38,7 @@ export function habitBacklogDays(habits: Habit[], dateISO: string, windowDays: n
   for (let i = 1; i <= windowDays; i++) {
     const iso = formatISO(addDays(today, -i));
     for (const h of build) {
-      if (isDueOn(h, iso) && !isSatisfied(h, iso)) missed++;
+      if (isDueOn(h, iso) && !isSatisfied(h, iso) && !isForgiven(h, iso, dateISO)) missed++;
     }
   }
   return missed;
@@ -56,7 +56,8 @@ export function habitsBehind(habits: Habit[], dateISO: string, windowDays: numbe
     if (!h.active || isVice(h)) continue;
     for (let i = 1; i <= windowDays; i++) {
       const iso = formatISO(addDays(today, -i));
-      if (isDueOn(h, iso) && !isSatisfied(h, iso)) {
+      // Human mode's forgiven slip pauses the streak but isn't held against you here.
+      if (isDueOn(h, iso) && !isSatisfied(h, iso) && !isForgiven(h, iso, dateISO)) {
         behind++;
         break;
       }

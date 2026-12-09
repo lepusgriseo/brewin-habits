@@ -1,5 +1,5 @@
-import { App, PluginSettingTab, SettingDefinitionItem } from "obsidian";
-import { Defs, grouped, heading, note, settingRow } from "./settingDefs";
+import { App, PluginSettingTab, SettingDefinitionItem, SettingDefinitionPage } from "obsidian";
+import { Defs, group, grouped, Heading, note, settingRow } from "./settingDefs";
 import type BrewinHabitsPlugin from "./main";
 
 export interface BrewinHabitsSettings {
@@ -36,6 +36,12 @@ export interface BrewinHabitsSettings {
   rewardBacklogBlockThreshold: number;
   /** Escape hatch back to today's vice-only chance behaviour. */
   crossPluginBacklogEnabled: boolean;
+
+  // ── Feature switches ───────────────────────────────────────────────────────
+  /** Points, the Rewards box and cashing in. Off: no points are written. */
+  rewardsOn: boolean;
+  /** Vices: their cards, the Vice choice and their commands. Off keeps the vice notes. */
+  vicesOn: boolean;
 }
 
 export const DEFAULT_SETTINGS: BrewinHabitsSettings = {
@@ -53,6 +59,8 @@ export const DEFAULT_SETTINGS: BrewinHabitsSettings = {
   rewardChancePenaltyPerBacklogItem: 5,
   rewardBacklogBlockThreshold: 10,
   crossPluginBacklogEnabled: true,
+  rewardsOn: true,
+  vicesOn: true,
 };
 
 export class BrewinHabitsSettingTab extends PluginSettingTab {
@@ -61,7 +69,15 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
-    const defs: Defs = [];
+    // Rows are written in order, each into the page named by the last at(); the pages are put
+    // together at the end, as Brewin Planner and Fitness do.
+    const pages = new Map<string, Defs>();
+    let defs: Defs = [];
+    const at = (key: string) => {
+      defs = [];
+      pages.set(key, defs);
+    };
+    at("general");
 
     // Whole-number setting clamped to [min, max]; anything else falls back to the default.
     const rewardNum = (
@@ -104,7 +120,7 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
 
     rewardNum("Heatmap weeks", "How many weeks each habit card's heatmap shows (4–53).", "heatmapWeeks", 4, 53, 16);
 
-    defs.push(heading("Routines"));
+    at("routines");
     defs.push(note("A routine (a habit stack) is a few habits done one after another, ticked off in order from one card at " +
         "the top of the Habits pane, on Brewin Planner's Today and in the day note. Make one with ＋ Routine."));
     defs.push(settingRow("Evening routines from", "Before this time (24-hour, e.g. 12:00) the morning routine comes first; from it, the evening one.", (s) => s.addText((t) =>
@@ -115,7 +131,7 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
         })
       )));
 
-    defs.push(heading("Habit rewards"));
+    at("rewards");
     defs.push(note("Points build up as habits are completed and spend on cashing in a reward you define " +
         "from the Habits pane. A vice never docks points directly — going over its allowance " +
         "lowers the chance a cash-in succeeds and spoils that day's perfect-day bonus, and that " +
@@ -151,19 +167,12 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
     );
     rewardNum("Minimum chance (%)", "The chance never drops below this, no matter how many vices slip.", "rewardMinChance", 1, 100, 10);
 
-    defs.push(heading("Cross-plugin backlog"));
+    at("backlog");
     defs.push(note("Falling behind also docks the cash-in chance: each build habit that missed a due day " +
         "in the window (counted once, however many days it missed — today never counts, it's " +
         "still open), plus whatever Brewin Planner (overdue/slipped tasks) and Brewin Fitness " +
         "(missed sessions) report via their own shared backlog notes. Pause a habit you've set " +
         "aside so it stops counting."));
-
-    defs.push(settingRow("Enable cross-plugin backlog", "Turn off to go back to today's vice-only chance, ignoring all backlog.", (s) => s.addToggle((t) =>
-        t.setValue(this.plugin.settings.crossPluginBacklogEnabled).onChange(async (v) => {
-          this.plugin.settings.crossPluginBacklogEnabled = v;
-          await this.plugin.saveSettings();
-        })
-      )));
 
     defs.push(settingRow("Accountability folder", "Where the shared backlog notes (this plugin's own + the sibling plugins') live.", (s) => s.addText((t) =>
         t.setValue(this.plugin.settings.accountabilityFolder).onChange(async (v) => {
@@ -197,6 +206,51 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
       1000,
       10
     );
-    return grouped(defs);
+    at("vices");
+    defs.push(note("A vice is tracked the other way round from a habit: a day you don't log it is a clean day, " +
+        "and its streak counts clean days. Going over its allowance lowers the reward chance and spoils a perfect day."));
+
+    return this.pages(pages);
+  }
+
+  /**
+   * General pages, then one per feature with its switch on top and the rest shown only while it's on.
+   * A feature switched off keeps its notes and settings; only its card, commands and buttons go.
+   */
+  private pages(pages: Map<string, Defs>): SettingDefinitionItem[] {
+    const s = this.plugin.settings;
+    const take = (key: string) => pages.get(key) ?? [];
+    const page = (name: string, desc: string, items: Defs, displayValue?: () => string): SettingDefinitionPage => ({
+      type: "page",
+      name,
+      desc,
+      ...(displayValue ? { displayValue } : {}),
+      items: grouped(items),
+    });
+    const onlyWhen = (items: Defs, on: () => boolean): Defs => items.map((d) => (d instanceof Heading ? d : { ...d, visible: on }));
+    type Switch = "rewardsOn" | "vicesOn" | "crossPluginBacklogEnabled";
+    const feature = (key: Switch, title: string, desc: string, switchName: string, switchDesc: string, pageKey: string) => {
+      const on = () => s[key];
+      const sw = settingRow(switchName, switchDesc, (row) => row.addToggle((t) =>
+        t.setValue(s[key]).onChange(async (v) => {
+          s[key] = v;
+          await this.plugin.saveSettings();
+          this.plugin.syncHabitCommands();
+          this.plugin.refreshViews();
+          this.update();
+        })
+      ));
+      return page(title, desc, [sw, ...onlyWhen(take(pageKey), on)], () => (on() ? "On" : "Off"));
+    };
+    const general = [
+      page("📁 Habits and heatmap", "Where habit notes live, the first day of the week, how many weeks a card shows.", take("general")),
+      page("🔁 Routines", "Habit stacks done in order, and when the evening ones come first.", take("routines")),
+    ];
+    const features = [
+      feature("rewardsOn", "🎁 Rewards", "Points for habits, spent on a chance at a reward.", "Rewards", "The Rewards box, points and cashing in. Off, no points are written; the Rewards note is kept.", "rewards"),
+      feature("vicesOn", "🚭 Vices", "Things to cut down, where a day left alone is a clean day.", "Vices", "Vice cards, the Vice choice in New habit and their commands. Off, the vice notes are kept.", "vices"),
+      feature("crossPluginBacklogEnabled", "🔗 Cross-plugin backlog", "Missed habits, overdue tasks and missed workouts lower the reward chance.", "Cross-plugin backlog", "Off, the reward chance counts vices only.", "backlog"),
+    ];
+    return [group("General", general), group("Features", features)];
   }
 }
