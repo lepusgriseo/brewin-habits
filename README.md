@@ -1,108 +1,171 @@
 # Brewin Habits
 
-An Obsidian plugin that tracks habits and vices as notes, and pays you in points for keeping them.
+Track habits and vices in Obsidian, and earn points for keeping them. Every habit is a note, so your
+history stays yours and readable.
 
-## What it does
-
-- **Habits and vices.** A habit has a target to reach; a vice has an allowance not to exceed, so a
-  clean day is one at or under it. Both can be yes/no or a count with a unit and a step per tap.
-- **Cadence by RRULE** — `FREQ=DAILY`, `FREQ=WEEKLY;BYDAY=MO,WE,FR` — so "due today" is a real
-  question with a real answer, and a missed day is only missed if it was due.
-- **Streaks and a heatmap.** For a vice the streak counts consecutive *clean* days, which is the
-  number worth having. Past cells in the heatmap are clickable: tapping one back-fills that day.
-- **Robot or Human mode.** Each habit picks how strict its streak is, in New habit or from its card's
-  ⋯ menu. **Robot** (the default) is every due day without fail: any miss ends the streak.
-  **Human** forgives one slip in any 7 days: the streak pauses on it (the day adds nothing) instead
-  of ending. Two misses in a row end it (for a weekly habit too, a week apart), and so does a second
-  miss within 7 days, so doing it every other day can't keep a streak alive. A forgiven slip is a
-  hollow orange cell in the heatmap, isn't counted as behind in the backlog, and the weekly review
-  still lists it as missed, marked forgiven. The card says whether this week's slip is spare, and
-  warns when one more miss would end the streak.
-- **Pausing.** A habit you've set aside can be paused from its card's ⋯ menu: it stops being due,
-  can't be missed, and drops out of the backlog, but keeps its history and stays listed under
-  *Paused* to resume.
-- **A points economy.** Completing a due habit earns points, a perfect day (every due habit done,
-  every vice within its allowance) earns a bonus, and undoing either takes back exactly what it gave
-  — so the balance can dip below zero if you unmark habits whose points you've spent. A vice never
-  costs points directly. Points are spent attempting to cash in a reward you define, and the attempt
-  is **chance-based**: every vice over its allowance today lowers the odds, and the points are spent
-  whether the attempt wins or loses. The odds and the stake are always stated before the
-  confirmation.
-- **Cross-plugin backlog.** Falling behind also lowers the odds: each build habit that missed a due
-  day in the last week (counted once, and never for today, which is still open), plus overdue tasks
-  from Brewin Planner and missed sessions from Brewin Fitness, read from sibling notes in a shared
-  folder (`Accountability` by default). Without those plugins it counts your habits alone. Past a threshold a cash-in is refused outright. All of it can be switched off.
-- **Said in plain words.** Each card says its cadence ("Mon, Wed, Fri · due today, Friday", "…
-  · next Mon 7 Dec"). New habit asks habit or vice with a line on each, and the cadence is chips
-  (Every day, Weekdays, Mon · Wed · Fri, Weekends, Once a week) or seven day toggles; no RRULE is
-  typed. The Rewards box shows today's chance as a sum ("90% − 1 vice × 15 = 75%") with *How points
-  work* folded under it, and the empty states say what to do first.
-- **Measurable habits.** A count habit takes a typed amount (decimals kept: 6.8 g): tap the number.
-- **One tap from anywhere.** Every active habit has a command ("Done: Reading", "Add 500 ml: Drink
-  water", "Log a slip: Vape") for the phone's toolbar. A tap never unticks.
-- **Undo.** *Undo the last habit change* takes back a check-in, a routine tick, a typed day, a pause
-  or a **won** cash-in (points refunded). A lost draw can't be undone, or the chance would mean
-  nothing. Changes made out of sight also show an Undo button on their notice.
-- **Milestones, quietly.** At 7, 30, 100 and 365 days in a row the card shows 🏅 beside the streak,
-  and a check-in that crosses one says so once. Nothing nags.
-- **Heatmap.** Month names over the weeks. A tap on a past square says the day in words ("Thu 3
-  Dec · 0 of 3000 ml · missed", with its note); a second tap, or Edit, opens it.
-- **Reminders.** `remind_at: "20:00"` on a habit reminds you on a due day it isn't done yet. Brewin
-  Planner fires them with its popup, sound and snooze, plus a ✓ Done button; without the Planner
-  (or with its reminders off) this plugin shows its own notice.
-- **A note on the day.** *Log a day* takes a line on how it went or why it slipped (`notes:` in the
-  habit note). The weekly and monthly reviews list them as Reflections.
-- **Goals and pillars.** `goal: "[[…]]"` (as projects join a goal) and `pillar:` (free text: Body,
-  Mindset…) show the habit on Brewin Planner's 🎯 Goals view, under its goal and in a Pillars
-  section, with its week and streak.
-- **Weekly review.** A command writes a frozen summary of the week's habits into the review note.
-- **The day note and the reviews.** A read-only `api.day("YYYY-MM-DD")` returns the habits due that
-  day — what was logged, hit / missed / pending, a vice's slip, and the streak as it stood that day.
-  `api.range(from, to)` gives each habit's due, hit, missed and slip counts over any stretch of days,
-  with the streak as it stood at the end, for the weekly and monthly review notes. Both are called from
-  dataviewjs.
-
-## Routines (habit stacks)
-
-A routine is a few habits done one after another at a set time of day: water then creatine in the
-morning, reading then the journal in the evening. Its card sits at the top of the Habits pane:
-
-- **The next habit is one big tick.** Under it, every habit of the routine in order, each with its own
-  box, so one can still be ticked out of order when the morning goes differently.
-- **A count habit logs the routine's amount.** Water's target may be 3000 ml a day, but the morning
-  routine logs 500 ml. Without an amount a tick logs the habit's own step. A yes/no habit counts as
-  done in the routine however it was ticked.
-- **The routine for this time of day comes first:** the morning one before the time in *Evening
-  routines from* (12:00 by default), the evening one from it. A finished routine folds to one ✓ line.
-- **Passed over today:** a habit that isn't due today, a paused one or a vice, each saying so.
-- **Points** settle exactly as for a tap on the habit's own card; unticking takes them back.
-
-Also on **Brewin Planner's Today** (1.75 and later) and in a **day note** that reads `api.stacks`, and
-as a command for the phone toolbar: *Tick the next habit in my routine*.
-
-A routine is a note in the habits folder:
-
-```yaml
 ---
-tags: [habit-stack]
-when: morning            # morning | evening | anytime
-habits:                  # in order; drag them in Obsidian's properties panel to reorder
-  - "[[Drink water]]"
-  - "[[Creatine]]"
-amounts:                 # what one tick logs for a count habit
-  Drink water: 500
-  Creatine: 6.8
-log:                     # date → the habits ticked in this routine, written by the plugin
-  2026-09-24: [Drink water, Creatine]
+
+## At a glance
+
+**Track**
+- [**Habits and vices**](#habits-and-vices): a target to reach, or a limit not to pass.
+- [**Streaks and a heatmap**](#streaks-and-the-heatmap), strict or forgiving.
+- [**Routines**](#routines): a few habits done in order, with the next one as a big tick.
+- [**Reminders**](#reminders) on days a habit isn't done yet.
+- [**Undo**](#undo) and one-tap commands for a phone's toolbar.
+
+**Stay honest**
+- [**Points and rewards**](#points-and-rewards): spend points on a chance at a reward you chose.
+- [**Backlog**](#backlog): falling behind lowers your odds.
+
+**Look back**
+- [**Reviews, goals and pillars**](#reviews-goals-and-pillars): what each habit is for, and how the week went.
+
+## Installing
+
+In Obsidian, go to *Settings → Community plugins → Browse*, search for **Brewin Habits**, then install
+and enable it.
+
+To install by hand, copy `main.js`, `manifest.json` and `styles.css` from the latest release into
+`<vault>/.obsidian/plugins/brewin-habits/`.
+
+## Getting started
+
+1. Open it from the flame icon in the ribbon.
+2. Press **New habit**, choose habit or vice, and pick the days.
+3. Tick it off each day it's due.
+4. Add a reward to save for, or switch rewards off in the settings.
+
 ---
-```
 
-*＋ Routine* makes one; the ⋯ on its card edits it (name, when, habits in order with ↑ ↓, amounts)
-or deletes it (the note goes to the trash; the habits and their logs stay).
+## Features in more detail
 
-## The notes it reads
+Each section says what the feature is for. Open **More** for the details.
 
-A habit is a note tagged `habit` in the habits folder:
+### Habits and vices
+
+A **habit** has a target to reach. A **vice** has an allowance, and a day at or under it is clean.
+Either can be yes/no or a count, such as 3000 ml of water.
+
+<details><summary>More</summary>
+
+- Pick the days with buttons (every day, weekdays, weekends, once a week…) or day by day. Only days it's
+  due can be missed.
+- **Counts:** set a unit and a step per tap, or tap the number to type an amount. Decimals are kept.
+- **Pause** a habit from its ⋯ menu. It stops being due and keeps its history.
+- **One tap from anywhere:** every active habit has its own command, such as *Done: Reading*. A tap never
+  unticks.
+
+</details>
+
+### Streaks and the heatmap
+
+Each card shows the streak and its recent weeks. For a vice, the streak counts clean days in a row.
+
+<details><summary>More</summary>
+
+- **Robot** (the default): any miss ends the streak.
+- **Human:** one slip in any 7 days is forgiven. The streak pauses on it instead of ending. Two misses in
+  a row, or a second within 7 days, end it. The card says whether this week's slip is spare.
+- **Heatmap:** tap a past day to see it in words, and again (or *Edit*) to change it. A forgiven slip is a
+  hollow orange cell.
+- 🏅 marks 7, 30, 100 and 365 days in a row.
+
+</details>
+
+### Routines
+
+A routine is a few habits done one after another, such as water then vitamins in the morning. It sits at
+the top with the next habit as one big tick.
+
+<details><summary>More</summary>
+
+- **＋ Routine** makes one. Its ⋯ edits the name, time of day, order and amounts, or deletes it. The
+  habits stay.
+- A routine can log its own amount: 500 ml in the morning towards 3000 ml a day.
+- Morning routines come first until 12:00 (a setting), then evening ones. A finished one folds to a line.
+- A habit that isn't due, is paused or is a vice is skipped, and says why.
+- Any habit in it can be ticked out of order.
+- Routines also show on [Brewin Planner](https://github.com/lepusgriseo/brewin-tasks)'s Today.
+
+</details>
+
+### Reminders
+
+Set a time on a habit and you're reminded on due days it isn't done yet.
+
+<details><summary>More</summary>
+
+With Brewin Planner, reminders come through its popup with sound, snooze and **✓ Done**. Without it, this
+plugin shows its own notice.
+
+</details>
+
+### Undo
+
+*Undo the last habit change* takes back a check-in, a routine tick, an edited day, a pause or a won
+cash-in. A lost draw can't be undone.
+
+### Points and rewards
+
+Doing a due habit earns points, and a perfect day earns a bonus. Spend them on a **chance** at a reward
+you've defined. The points go whether you win or lose.
+
+<details><summary>More</summary>
+
+- A perfect day is every due habit done and every vice within its allowance.
+- Each vice over its allowance today lowers the odds. Vices never cost points directly.
+- The odds and the cost are always shown before you confirm: *90% − 1 vice × 15 = 75%*.
+- Unticking a habit takes its points back, so the balance can go below zero.
+
+</details>
+
+### Backlog
+
+Missed habits from the last week lower your odds too, along with overdue tasks from Brewin Planner and
+missed workouts from [Brewin Fitness](https://github.com/lepusgriseo/brewin-fitness). Past a limit, cashing
+in is refused.
+
+<details><summary>More</summary>
+
+- A habit counts once however many days it missed. Today never counts, and nor do forgiven slips.
+- The three plugins share their figures through notes in one folder (`Accountability` by default). Set
+  the same folder in each.
+- This plugin writes `Habits Backlog.md` there, with `habits_behind`, `due_unmet_count` and
+  `backlog_days`.
+- On its own, it counts your habits only. It can be switched off.
+
+</details>
+
+### Reviews, goals and pillars
+
+A command writes a summary of the week into your review note.
+
+<details><summary>More</summary>
+
+- **Log a day** can take a line on how it went or why it slipped.
+- A habit can serve a **goal** or a **pillar** of your life, and shows under it in Brewin Planner's Goals.
+
+</details>
+
+---
+
+## Settings
+
+- **Habits and heatmap:** the folder, the first day of the week, weeks shown on a card.
+- **Routines:** when the evening ones come first.
+- **Features**, each with a switch: rewards (points, bonus, odds), vices, and the cross-plugin backlog
+  (folder, penalty, limit). Switching one off keeps its notes.
+
+---
+
+## Reference
+
+### What's in a habit note
+
+A habit is a note tagged `habit` in the habits folder (`Habits/` by default).
+
+<details><summary>More</summary>
 
 ```yaml
 ---
@@ -110,75 +173,83 @@ tags: [habit]
 cadence: "FREQ=WEEKLY;BYDAY=MO,WE,FR"
 kind: count          # binary | count
 polarity: build      # build (a habit) | avoid (a vice)
-mode: human          # optional: human (one slip a week forgiven); absent = robot (no slips)
-target: 3000         # the minimum to reach, or for a vice the most you'll allow
+mode: human          # optional; leave out for robot
+target: 3000         # the least to reach, or the most allowed for a vice
 unit: ml
 step: 250
-log:                 # date → value, written by the plugin
+log:                 # written by the plugin
   2026-09-24: 3000
-notes:               # date → a line on that day (optional)
+notes:               # optional: a line on a day
   2026-09-24: "late shift, still made it"
-remind_at: "20:00"   # optional: a reminder on due days it isn't done yet
-goal: "[[Run a half marathon]]"   # optional: the goal it serves
-pillar: Body         # optional: the Self pillar it serves
+remind_at: "20:00"   # optional
+goal: "[[Run a half marathon]]"   # optional
+pillar: Body         # optional
 active: true
 ---
 ```
 
-The reward catalogue, the points balance and the redemption history live in one `Rewards.md` note in
-the same folder, so both are readable and editable without the plugin.
+Rewards, the points balance and past cash-ins are in `Rewards.md` in the same folder.
 
-## Views, commands, settings
+</details>
 
-Two views — the habits pane and the analytics heatmap — on the `flame` ribbon icon. Commands: *Open
-habits*, *New habit*, *New routine (habit stack)*, *Tick the next habit in my routine*, *Undo the last
-habit change*, *Open analytics heatmap*, *Insert this week's habit summary*, and one per active habit.
+### What's in a routine note
 
-Settings are pages. General: 📁 *Habits and heatmap* (folder, first day of the week, heatmap weeks)
-and 🔁 *Routines*. Features, each with its switch on top: 🎁 *Rewards* (points per completion,
-perfect-day bonus, base chance, penalty per vice, minimum chance), 🚭 *Vices* and 🔗 *Cross-plugin
-backlog* (folder, window, penalty per item, hard-block threshold). A feature switched off keeps its
-notes; with Rewards off no points are written.
+<details><summary>More</summary>
 
-The API (`app.plugins.plugins["brewin-habits"].api`, version 1) also has `reminders(iso)`,
-`checkIn(path)` and `links(iso)` since 1.10.0, which Brewin Planner uses; `range` gained `notes`.
+```yaml
+---
+tags: [habit-stack]
+when: morning            # morning | evening | anytime
+habits:                  # in order
+  - "[[Drink water]]"
+  - "[[Vitamins]]"
+amounts:                 # what one tick logs; otherwise the habit's step
+  Drink water: 500
+log:                     # written by the plugin
+  2026-09-24: [Drink water, Vitamins]
+---
+```
 
-The plugin writes `Habits Backlog.md` in the accountability folder: `habits_behind` (the backlog
-figure above, which Brewin Planner's digest reports), plus `due_unmet_count` and `backlog_days` for
-information.
+</details>
 
-## Vault access
+### Commands
 
-Habits reads only the notes in its habits folder (and the shared backlog folder), by walking those
-folders; it never lists the rest of the vault.
+Open habits · New habit · New routine (habit stack) · Tick the next habit in my routine · Undo the last
+habit change · Open analytics heatmap · Insert this week's habit summary · one per active habit
 
-## Installing
+### For other plugins and your notes
 
-In Obsidian, open *Settings → Community plugins → Browse* and search for **Brewin Habits**. Until it
-is listed there, install it from this repository with [BRAT](https://github.com/TfTHacker/obsidian42-brat),
-or copy `main.js`, `manifest.json` and `styles.css` from the latest release into
-`<vault>/.obsidian/plugins/brewin-habits/` and enable it.
+<details><summary>More</summary>
 
-## Building
+`app.plugins.plugins["brewin-habits"].api`:
+
+| Call | Gives |
+| --- | --- |
+| `day("YYYY-MM-DD")` | the habits due that day, hit / missed / pending, slips, and the streak as it stood |
+| `range(from, to)` | each habit's due, hit, missed and slip counts, its notes, and the streak at the end |
+| `stacks(iso)` | the day's routines |
+| `reminders(iso)` | habits with a reminder time that aren't done yet |
+| `links(iso)` | habits that serve a goal or a pillar, with their last 7 days |
+| `checkIn(path)`, `tick(path, key)`, `tickNext(path)` | **write**: check a habit in, tick or untick a routine's habit, tick its next one |
+
+</details>
+
+### Network use
+
+None.
+
+### Vault access
+
+It reads and writes only its habits folder and the shared backlog folder. The weekly summary is written
+into the note you run it in.
+
+### Building
 
 ```bash
 npm install
-npm run dev      # watch
+npm run dev      # rebuild on every change
 npm run build    # type-check, then bundle
 npm test
 ```
-
-The habit model, RRULE handling, analytics, backlog and reward arithmetic are pure modules with no
-Obsidian imports; the stores, views and modals are not unit-tested.
-
-Every write is a read-modify-write of the note's own frontmatter inside one `processFrontMatter`
-call, and the stores serve what they just wrote until Obsidian's metadata cache catches up. Reading
-back through the cache straight after a write sees the old value, which is how 1.3.0 never awarded
-points and dropped quick repeat taps.
-
-## Caveats
-
-Every folder is a setting; habits default to `Habits/`. The reward odds
-are deliberately punitive — that was the point. No support is promised.
 
 MIT licensed.
