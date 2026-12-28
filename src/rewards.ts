@@ -13,7 +13,7 @@
 // still can't take it below zero (resolveCashIn refuses), so a negative balance only ever means
 // "points were earned, spent, and then the habits that earned them were unmarked".
 
-import { isBreach, isDueOn, isSatisfied, isVice } from "./habit";
+import { isBreach, isDueOn, isSatisfied, isTracked, isVice } from "./habit";
 import { Habit, Redemption, RewardsState } from "./types";
 
 const MAX_REDEMPTIONS = 20;
@@ -101,6 +101,8 @@ export function settleHabitAction(
   pointsPerCompletion: number,
   perfectDayBonus: number
 ): RewardsState {
+  // Just tracked: logging it, even on a past day, never touches the points or that day's bonus.
+  if (isTracked(after)) return state;
   let next = state;
   if (!isVice(after)) {
     const wasSatisfied = isDueOn(before, dateISO) && isSatisfied(before, dateISO);

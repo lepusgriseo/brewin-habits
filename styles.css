@@ -1,25 +1,4 @@
-/* ============================================================================
-   Brewin Habits — stylesheet
-   Theme-aware via Obsidian CSS variables.
-   ============================================================================ */
 
-/* ── Shared primitives (also used by task-style rows/chips/modals below) ──── */
-.brewin-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 4px 0 8px;
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: var(--background-primary);
-}
-.brewin-toolbar button {
-  font-size: var(--font-ui-small);
-  padding: 4px 10px;
-}
-.brewin-context-filter { margin-left: auto; }
 
 .brewin-section-header {
   display: flex;
@@ -53,7 +32,6 @@
 .brewin-empty-small { color: var(--text-muted); font-size: var(--font-ui-smaller); padding: 4px 2px 8px; }
 /* `:is(*, #brewin-never)` gives a rule ID weight, so it beats any class-based rule without !important. No element has that id. */
 .brewin-hidden:is(*, #brewin-never) { display: none; }
-.brewin-disabled { opacity: 0.45; pointer-events: none; }
 .brewin-task-link { cursor: pointer; }
 .brewin-task-link:hover { color: var(--text-accent); text-decoration: underline; }
 .brewin-icon-btn {
@@ -66,14 +44,6 @@
   color: var(--text-muted);
 }
 .brewin-icon-btn:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
-.brewin-expander {
-  cursor: pointer;
-  color: var(--text-muted);
-  width: 14px;
-  flex: 0 0 auto;
-  user-select: none;
-}
-.brewin-expander:hover { color: var(--text-normal); }
 
 /* ── Habit / reward modals ──────────────────────────────────────────────── */
 .brewin-capture-title {
@@ -92,24 +62,12 @@
   font-size: var(--font-ui-smaller);
 }
 .brewin-chip:hover, .brewin-chip-mini:hover { background: var(--background-modifier-hover); }
-.brewin-chip-set { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
 .brewin-chip-disabled { opacity: 0.45; cursor: not-allowed; }
 .brewin-capture-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 
 /* ── Habits ──────────────────────────────────────────────────────────────── */
 .brewin-habits { padding: 8px 12px; overflow-y: auto; }
-.brewin-habit-card {
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 10px;
-  background: var(--background-secondary);
-  padding: 10px 12px;
-  margin: 8px 0;
-}
-.brewin-habit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.brewin-habit-titlewrap { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: wrap; }
 .brewin-habit-title { font-weight: 600; }
-.brewin-habit-streak { font-size: var(--font-ui-smaller); color: var(--text-muted); white-space: nowrap; }
-.brewin-habit-ctrl { display: flex; align-items: center; gap: 8px; }
 .brewin-habit-check {
   cursor: pointer;
   border-radius: 14px;
@@ -120,17 +78,6 @@
 }
 .brewin-habit-check.done { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
 .brewin-habit-count { min-width: 96px; text-align: center; font-variant-numeric: tabular-nums; font-size: var(--font-ui-small); }
-.brewin-habit-step {
-  cursor: pointer;
-  width: 30px; height: 30px;
-  border-radius: 50%;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
-  font-size: 1.05em;
-  line-height: 1;
-  padding: 0;
-}
-.brewin-habit-step:hover { background: var(--background-modifier-hover); }
 
 .brewin-heat-scroll { margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
 .brewin-heatmap { display: flex; gap: 3px; }
@@ -155,7 +102,6 @@ body.is-phone .brewin-heat-detail button { min-height: 44px; }
 /* Past cells open the back-fill dialog for that day */
 .brewin-heat-cell.brewin-heat-click { cursor: pointer; }
 .brewin-heat-cell.brewin-heat-click:hover { box-shadow: inset 0 0 0 1px var(--text-normal); }
-.brewin-habit-more { font-size: 1.1em; line-height: 1; }
 .brewin-heat-cell.brewin-heat-click:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
 
 /* Phones: cells big enough to tap (16 weeks still fit a 360px screen), and 16px text in the
@@ -163,6 +109,13 @@ body.is-phone .brewin-heat-detail button { min-height: 44px; }
 .is-phone .brewin-heat-cell { width: 16px; height: 16px; }
 .is-phone .brewin-habits-modal input[type="text"],
 .is-phone .brewin-habits-modal input[type="date"] { font-size: 16px; }
+
+/* ── Done today ── */
+.brewin-done-header { cursor: pointer; }
+.brewin-done-header:hover { color: var(--text-normal); }
+.brewin-done-header .brewin-count { text-transform: none; letter-spacing: 0; }
+.brewin-empty.brewin-all-done { padding: 6px 2px 4px; text-align: left; }
+body.is-phone .brewin-done-header { min-height: 44px; margin: 8px 0 0; }
 
 /* ── Paused habits ── */
 .brewin-paused-list { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 12px; }
@@ -183,15 +136,6 @@ body.is-phone .brewin-heat-detail button { min-height: 44px; }
 .brewin-logday-unit { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .brewin-logday-note:empty { display: none; }
 .brewin-logday-note { margin-top: -4px; }
-
-/* ── Vices ── */
-.brewin-vices-header { color: var(--text-muted); }
-.brewin-vice-card { border-left: 3px solid color-mix(in srgb, var(--text-error) 55%, var(--background-modifier-border)); }
-.brewin-vice-breach {
-  font-size: var(--font-ui-smaller); font-weight: 600;
-  color: var(--text-on-accent); background: var(--text-error);
-  border-radius: 8px; padding: 0 7px;
-}
 .brewin-habit-check.breach { background: var(--text-error); color: var(--text-on-accent); border-color: transparent; }
 .brewin-habit-count.breach { color: var(--text-error); font-weight: 700; }
 
@@ -203,8 +147,6 @@ body.is-phone .brewin-heat-detail button { min-height: 44px; }
   padding: 10px 12px;
   margin: 0 0 12px;
 }
-.brewin-rewards-head { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.brewin-rewards-head h4 { margin: 0; flex: 1; }
 .brewin-rewards-points {
   font-weight: 700; font-variant-numeric: tabular-nums;
   color: var(--text-accent);
@@ -216,7 +158,6 @@ body.is-phone .brewin-heat-detail button { min-height: 44px; }
   border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 0 6px;
 }
 .brewin-rewards-odds.is-blocked { border-color: transparent; }
-.brewin-rewards.is-collapsed .brewin-rewards-head { margin-bottom: 0; }
 .brewin-rewards-chance {
   margin: 6px 0 10px;
   font-size: var(--font-ui-smaller); color: var(--text-muted);
@@ -290,7 +231,8 @@ body.is-phone.is-floating-nav {
 }
 body.is-phone .brewin-habits,
 body.is-phone .brewin-analytics {
-  padding-bottom: calc(var(--brewin-habits-navbar-room) + 32px);
+  padding-top: 0;
+  padding-bottom: calc(var(--brewin-habits-navbar-room) + 88px);
 }
 
 /* ── Routines (habit stacks) ─────────────────────────────────────────────── */
@@ -307,23 +249,11 @@ body.is-phone .brewin-analytics {
 .brewin-stack-title { flex: 1; min-width: 0; font-weight: 600; }
 .brewin-stack-card.is-done .brewin-stack-title { cursor: pointer; color: var(--text-muted); }
 .brewin-stack-count { font-size: var(--font-ui-smaller); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-button.brewin-stack-next.mod-cta {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-  width: 100%; height: auto; margin: 8px 0 6px; padding: 8px 12px;
-  border-radius: 8px; text-align: left; white-space: normal;
-}
 .brewin-stack-next-label { font-size: var(--font-ui-smaller); opacity: 0.85; }
 .brewin-stack-next-name { font-size: var(--font-ui-medium); font-weight: 600; }
 .brewin-stack-steps { display: flex; flex-direction: column; gap: 2px; }
 .brewin-stack-step { display: flex; align-items: center; gap: 8px; padding: 3px 0; min-width: 0; }
 .brewin-stack-step-n { width: 1.4em; text-align: right; color: var(--text-faint); font-size: var(--font-ui-smaller); font-variant-numeric: tabular-nums; }
-button.brewin-stack-tick {
-  flex: 0 0 auto; width: 22px; height: 22px; padding: 0;
-  border-radius: 6px; border: 1px solid var(--text-faint); background: var(--background-primary);
-  box-shadow: none; color: var(--text-on-accent); font-size: 0.85em; line-height: 1;
-}
-button.brewin-stack-tick.is-done { background: var(--interactive-accent); border-color: transparent; }
-button.brewin-stack-tick:disabled { opacity: 0.4; cursor: default; }
 .brewin-stack-step-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .brewin-stack-step.is-next .brewin-stack-step-name { font-weight: 600; }
 .brewin-stack-step.is-done .brewin-stack-step-name { color: var(--text-muted); text-decoration: line-through; }
@@ -339,34 +269,13 @@ input.brewin-stack-amount.brewin-stack-modal-input { width: 5.5em; font-size: 16
 .brewin-stack-modal-unit { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .brewin-stack-modal-add { margin-top: 8px; }
 
-body.is-phone button.brewin-stack-tick { width: 44px; height: 44px; font-size: 1.1em; }
 body.is-phone .brewin-stack-step { min-height: 44px; }
-body.is-phone button.brewin-stack-next.mod-cta { min-height: 56px; }
 body.is-phone .brewin-stack-modal-row .brewin-icon-btn { min-width: 44px; min-height: 44px; }
-
-/* The day's amount on a count habit is a button: tap to type it. Reads as text, not a button. */
-.brewin-habit-ctrl button.brewin-habit-count { background: none; border: none; box-shadow: none; padding: 4px 6px; height: auto; min-height: 30px; color: var(--text-normal); border-bottom: 1px dotted var(--text-faint); border-radius: 0; cursor: pointer; }
-.brewin-habit-ctrl button.brewin-habit-count.breach { color: var(--text-error); }
-body.is-phone .brewin-habit-ctrl button.brewin-habit-count { min-height: 44px; }
-
-/* The cadence in words under a habit's name: "Mon, Wed, Fri · next Mon 7 Dec". */
-.brewin-habit-cadence { flex-basis: 100%; font-size: var(--font-ui-smaller); color: var(--text-muted); }
-/* Robot / Human mode: a small pill beside the streak; the slip line under the cadence. */
-.brewin-habit-mode { font-size: var(--font-ui-smaller); color: var(--text-muted); white-space: nowrap; padding: 0 6px; border: 1px solid var(--background-modifier-border); border-radius: 999px; }
-.brewin-habit-mode.is-human { color: var(--text-normal); }
 .brewin-habit-slip { flex-basis: 100%; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .brewin-habit-slip.is-warn { color: var(--color-orange); font-weight: var(--font-semibold); }
 /* A miss Human mode forgave: hollow, in the warning colour, so it reads as a pause, not a gap or a done day. */
 .brewin-heat-cell.forgiven { background: transparent; box-shadow: inset 0 0 0 2px var(--color-orange); }
 .brewin-habits-modal .brewin-mode-label { margin-top: 12px; }
-.brewin-habit-titlewrap { flex-wrap: wrap; row-gap: 0; }
-
-/* ── New habit window: habit or vice, and the cadence ──────────────────────── */
-.brewin-choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
-.brewin-choice-row .brewin-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; height: auto; padding: 10px 12px; text-align: left; white-space: normal; border: 1px solid var(--background-modifier-border); background: var(--background-primary); box-shadow: none; }
-.brewin-choice-row .brewin-choice.is-on { border-color: var(--interactive-accent); background: var(--background-modifier-hover); }
-.brewin-choice-name { font-weight: 600; }
-.brewin-choice-line { font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .brewin-cadence { margin: 4px 0 12px; display: flex; flex-direction: column; gap: 6px; }
 .brewin-cadence-label { font-weight: var(--font-semibold); }
 .brewin-cadence-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -376,7 +285,7 @@ body.is-phone .brewin-habit-ctrl button.brewin-habit-count { min-height: 44px; }
 .brewin-cadence-days .brewin-day-toggle.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
 .brewin-cadence-words { font-size: var(--font-ui-small); color: var(--text-muted); }
 body.is-phone .brewin-cadence-days .brewin-day-toggle { width: 44px; height: 44px; }
-body.is-phone .brewin-cadence-chips .brewin-chip, body.is-phone .brewin-choice-row .brewin-choice { min-height: 44px; }
+body.is-phone .brewin-cadence-chips .brewin-chip{ min-height: 44px; }
 
 /* Rewards · how points work */
 .brewin-economy { margin: 2px 0 8px; font-size: var(--font-ui-small); }
@@ -400,17 +309,9 @@ body.is-phone .notice .brewin-undo-btn { min-height: 44px; }
 
 /* Streak milestone: a small badge, no colour of its own */
 .brewin-habit-milestone { font-size: var(--font-ui-smaller); color: var(--text-muted); white-space: nowrap; }
-
-/* ── Phone pass: 44 px targets, and nothing wider than the screen ─────────── */
-body.is-phone .brewin-habit-ctrl button.brewin-habit-step { width: 44px; height: 44px; flex: none; }
 body.is-phone .brewin-habits .brewin-icon-btn,
 body.is-phone .brewin-analytics .brewin-icon-btn { min-width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-body.is-phone .brewin-habit-ctrl button.brewin-habit-check { height: 44px; }
-body.is-phone .brewin-habit-ctrl { min-width: 0; max-width: 100%; }
-/* A vice's count says "0 Stick today · none allowed": let it wrap rather than push ⋯ off screen. */
-body.is-phone .brewin-habit-ctrl button.brewin-habit-count { min-width: 0; flex: 0 1 auto; white-space: normal; }
-body.is-phone .brewin-stack-head,
-body.is-phone .brewin-rewards-head { min-height: 44px; }
+body.is-phone .brewin-stack-head{ min-height: 44px; }
 /* A done routine folds to its title, which is the tap to open it: as tall as its row. */
 body.is-phone .brewin-stack-head .brewin-stack-title { align-self: stretch; display: flex; align-items: center; min-height: 44px; }
 /* With 44 px buttons a reward row can't hold everything on one line: the name and cost keep the
@@ -428,3 +329,137 @@ body.is-phone .notice .brewin-reminder-actions button { min-height: 44px; }
 /* Log a day: the note on the day */
 .brewin-habits-modal textarea.brewin-logday-text { width: 100%; margin: 8px 0 4px; resize: vertical; font-size: var(--font-ui-small); }
 .is-phone .brewin-habits-modal textarea.brewin-logday-text { font-size: 16px; }
+
+/* ── The family look ────────────────────────────────────────────────────────
+   One slim bar, quiet rows, one accent. Colour and lettering come from the theme. */
+.brewin-habits-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 4px; min-height: 44px; background: var(--background-primary); }
+.brewin-habits-bar-title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 600; }
+.brewin-habits-bar button.brewin-habits-bar-btn { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.brewin-habits-bar button.brewin-habits-bar-add { margin-left: 4px; background: var(--interactive-accent); color: var(--text-on-accent); }
+.brewin-habits-bar-btn svg { width: 18px; height: 18px; }
+body.is-phone .brewin-habits-bar { min-height: 52px; gap: 0; }
+body.is-phone .brewin-habits-bar button.brewin-habits-bar-btn { width: 44px; height: 44px; }
+body.is-phone .brewin-habits-bar-btn svg { width: 20px; height: 20px; }
+
+/* Windows come up from the bottom, with the main button always in reach. */
+.modal.brewin-habits-window > :is(.modal-header, .modal-title) { flex: 0 0 auto; }
+.modal.brewin-habits-window .brewin-capture-buttons { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; padding: 12px 0; background: var(--modal-background, var(--background-primary)); border-top: 1px solid var(--background-modifier-border); }
+.modal.brewin-habits-window .modal-content { padding-bottom: 0; }
+.modal.brewin-habits-window .brewin-capture-buttons button.brewin-habits-foot-more { margin-right: auto; width: 34px; padding: 0; justify-content: center; }
+.brewin-habits-foot-more svg { width: 18px; height: 18px; }
+body.is-phone .modal-container > .modal.brewin-habits-window { align-self: flex-end; width: 100%; max-width: 100%; margin: 0; border-radius: 12px 12px 0 0; }
+body.is-phone .modal.brewin-habits-window .modal-content > h3 { font-size: var(--font-ui-medium); margin: 0 0 8px; }
+body.is-phone .modal.brewin-habits-window .brewin-capture-buttons button { flex: 1 1 0; min-width: 0; min-height: 48px; height: auto; margin: 0; padding: 4px 8px; line-height: 1.2; white-space: normal; }
+body.is-phone .modal.brewin-habits-window .brewin-capture-buttons button.mod-cta { flex: 2 1 0; }
+body.is-phone .modal.brewin-habits-window .brewin-capture-buttons button.brewin-habits-foot-more { flex: 0 0 48px; padding: 0; }
+body.is-phone .modal.brewin-habits-window .dropdown,
+body.is-phone .modal.brewin-habits-window input:is([type="text"], [type="date"], [type="time"], [type="search"]) { font-size: 16px; min-height: 44px; }
+/* A setting's name and its control share a line. */
+body.is-phone .modal.brewin-habits-window .setting-item.setting-item { flex-direction: row; align-items: center; }
+body.is-phone .modal.brewin-habits-window .setting-item-info { flex: 1 1 45%; }
+body.is-phone .modal.brewin-habits-window .setting-item.setting-item .setting-item-control { width: auto; min-width: 0; flex: 0 1 auto; max-width: 52%; }
+
+/* The balance and today's odds, in the bar. */
+.brewin-habits-bar button.brewin-habits-points { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 8px; background: transparent; box-shadow: none; border: none; cursor: pointer; }
+.brewin-habits-bar button.brewin-habits-points.is-open { background: var(--background-modifier-hover); }
+.brewin-habits-points .brewin-rewards-points { font-weight: 600; font-size: var(--font-ui-small); }
+.brewin-habits-points .brewin-rewards-odds { border: none; padding: 0; display: inline-flex; align-items: center; }
+.brewin-habits-points .brewin-rewards-odds svg { width: 14px; height: 14px; }
+body.is-phone .brewin-habits-bar button.brewin-habits-points { height: 44px; }
+
+/* Headings: the words and a plain count. */
+.brewin-habits .brewin-section-header { text-transform: none; font-weight: 500; letter-spacing: 0; min-height: 32px; margin: 12px 0 0; }
+.brewin-habits .brewin-section-header .brewin-count { background: none; padding: 0; min-width: 0; font-weight: 500; font-size: 1em; }
+.brewin-habits-chev { display: inline-flex; align-items: center; }
+.brewin-habits-chev svg { width: 16px; height: 16px; }
+.brewin-habits button.brewin-habits-link { background: transparent; box-shadow: none; border: none; height: 34px; padding: 0 4px; color: var(--text-accent); font-size: var(--font-ui-small); font-weight: 500; }
+body.is-phone .brewin-habits button.brewin-habits-link { height: 44px; }
+
+/* A habit in one row, a hairline between rows, its squares under it when open. */
+.brewin-habits { container-type: inline-size; }
+.brewin-habit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 8px 0; min-width: 0; }
+.brewin-habits-list > .brewin-habit-row + .brewin-habit-row { border-top: 1px solid var(--background-modifier-border); }
+.brewin-done-list > .brewin-habit-row { opacity: 0.75; }
+.brewin-habit-main { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.brewin-habit-main .brewin-habit-title { font-weight: 500; overflow-wrap: anywhere; }
+.brewin-habit-line { flex-basis: 100%; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.brewin-habit-milestone { display: inline-flex; vertical-align: -2px; margin-right: 4px; color: var(--text-accent); }
+.brewin-habit-milestone svg { width: 14px; height: 14px; }
+.brewin-habit-slip.is-warn { font-weight: 500; }
+.brewin-habits button.brewin-habits-row-btn { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
+.brewin-habits-row-btn svg { width: 16px; height: 16px; }
+
+/* The box: ticks a habit, or adds a step to an amount. 28px to see, 44 to press. */
+.brewin-habits button.brewin-habit-box { position: relative; flex: 0 0 auto; width: 28px; height: 28px; margin-right: 4px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--text-faint); border-radius: 6px; background: transparent; box-shadow: none; color: var(--text-muted); }
+.brewin-habits button.brewin-habit-box::before { content: ""; position: absolute; inset: -9px; }
+.brewin-habits button.brewin-habit-box.is-done { background: var(--interactive-accent); border-color: transparent; color: var(--text-on-accent); }
+.brewin-habits button.brewin-habit-box:disabled { opacity: 0.4; cursor: default; }
+.brewin-habit-box svg { width: 18px; height: 18px; }
+
+.brewin-habit-row button.brewin-habit-count { flex: 0 1 auto; min-width: 0; height: 34px; padding: 0 6px; background: transparent; box-shadow: none; border: none; font-variant-numeric: tabular-nums; font-size: var(--font-ui-small); color: var(--text-normal); cursor: pointer; }
+.brewin-habit-row button.brewin-habit-count.breach { color: var(--text-error); }
+.brewin-habit-row button.brewin-habit-check { flex: 0 0 auto; height: 34px; padding: 0 12px; border-radius: 6px; box-shadow: none; background: var(--background-secondary); }
+.brewin-habit-row button.brewin-habit-check.done { background: var(--interactive-accent); color: var(--text-on-accent); }
+.brewin-habit-row button.brewin-habit-check.breach { background: var(--text-error); color: var(--text-on-accent); }
+
+/* The last seven days, under the details; a tap opens the weeks. */
+.brewin-habit-row button.brewin-habit-week { position: relative; display: inline-flex; align-items: center; gap: 3px; height: 18px; margin-top: 2px; padding: 0; background: transparent; box-shadow: none; color: var(--text-faint); }
+.brewin-habit-row button.brewin-habit-week::before { content: ""; position: absolute; inset: -14px -12px -12px 0; }
+.brewin-habit-week .brewin-heat-cell { width: 10px; height: 10px; border-radius: 2px; }
+.brewin-habit-week-chev { display: inline-flex; }
+.brewin-habit-week-chev svg { width: 14px; height: 14px; }
+.brewin-habit-history { flex: 1 1 100%; min-width: 0; }
+.brewin-habit-history .brewin-heat-scroll { margin-top: 4px; }
+
+body.is-phone .brewin-habits button.brewin-habits-row-btn { width: 40px; height: 44px; margin-right: -8px; opacity: 0.7; }
+body.is-phone .brewin-habit-row button.brewin-habit-count,
+body.is-phone .brewin-habit-row button.brewin-habit-check { height: 44px; }
+
+/* Desktop: two or three habits side by side. */
+@container (min-width: 760px) {
+  .brewin-habits-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 32px; align-items: start; }
+  .brewin-habits-list > .brewin-habit-row { border-top: 1px solid var(--background-modifier-border); }
+}
+
+/* A routine: what's next, tinted rather than filled, then its steps. */
+.brewin-habits .brewin-stack-card { border: none; border-radius: 0; background: none; padding: 4px 0; margin: 0 0 4px; border-bottom: 1px solid var(--background-modifier-border); }
+.brewin-stack-title { display: flex; align-items: center; gap: 4px; }
+.brewin-habits button.brewin-stack-next { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; width: 100%; height: auto; min-height: 52px; margin: 4px 0; padding: 6px 12px; text-align: left; white-space: normal; box-shadow: none; background: color-mix(in srgb, var(--interactive-accent) 16%, transparent); color: var(--text-normal); }
+.brewin-stack-next .brewin-stack-next-label { color: var(--text-accent); opacity: 1; }
+.brewin-stack-step { min-height: 40px; }
+.brewin-stack-step.is-next .brewin-stack-step-name { font-weight: 400; }
+
+/* Rewards, opened from the balance. */
+.brewin-habits .brewin-rewards { border: none; border-radius: 0; background: none; padding: 0 0 8px; margin: 0; border-bottom: 1px solid var(--background-modifier-border); }
+.brewin-habits .brewin-rewards-chance { margin: 4px 0 0; }
+.brewin-habits .brewin-rewards-row { background: none; padding: 0; border-radius: 0; flex-wrap: nowrap; min-height: 44px; }
+.brewin-habits .brewin-rewards-list { gap: 0; margin: 0; }
+.brewin-habits .brewin-rewards-row + .brewin-rewards-row { border-top: 1px solid var(--background-modifier-border); }
+body.is-phone .brewin-habits .brewin-rewards-actions { flex: 0 0 auto; }
+body.is-phone .brewin-habits .brewin-rewards-row .brewin-chip { min-height: 40px; }
+.brewin-habits .brewin-paused-row { border: none; border-radius: 0; padding: 0; }
+.brewin-paused-row .brewin-habit-line { flex: 1 1 auto; }
+.brewin-first-use.brewin-first-use { border: none; padding: 8px 0; }
+
+/* The year. */
+.brewin-analytics { overflow-x: hidden; overflow-y: auto; }
+.brewin-hm-scroll { overflow-x: auto; margin-top: 8px; }
+.brewin-habits-bar .brewin-habits-pick { flex: 0 1 auto; min-width: 0; max-width: 58%; }
+body.is-phone .brewin-habits-bar .brewin-habits-pick { height: 44px; font-size: 16px; }
+.brewin-hm-legend { flex-wrap: wrap; }
+
+/* Windows: one choice of a few, with a line on the chosen one. */
+.brewin-habits-seg { display: flex; padding: 2px; border-radius: 6px; background: var(--background-secondary); }
+.brewin-habits-window button.brewin-habits-seg-btn { flex: 1 1 0; min-width: 0; height: 32px; padding: 0 4px; background: transparent; box-shadow: none; border-radius: 4px; color: var(--text-muted); }
+.brewin-habits-window button.brewin-habits-seg-btn.is-on { background: var(--background-modifier-border); color: var(--text-normal); font-weight: 600; }
+body.is-phone .brewin-habits-window button.brewin-habits-seg-btn { height: 44px; }
+.brewin-habits-seg-line { margin: 4px 0 12px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.brewin-habits-window .brewin-habits-more { border-top: 1px solid var(--background-modifier-border); }
+.brewin-habits-window .brewin-habits-more summary { min-height: 44px; padding: 12px 0; box-sizing: border-box; cursor: pointer; color: var(--text-muted); }
+.brewin-habits-window .brewin-chip.brewin-chip { border-radius: 6px; }
+.brewin-habits-window .brewin-capture-title { height: 44px; }
+.brewin-stack-modal-row .brewin-icon-btn svg { width: 18px; height: 18px; }
+body.is-phone .brewin-stack-modal-row { flex-wrap: wrap; }
+body.is-phone .brewin-stack-modal-row .brewin-stack-modal-name { flex: 1 1 40%; }
+.brewin-stack-steps .brewin-stack-step { min-height: 44px; padding: 0; }
+.brewin-habit-row button.brewin-habit-week::before { inset: -10px -16px -16px 0; }

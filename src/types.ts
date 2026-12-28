@@ -5,8 +5,10 @@ export type HabitKind = "binary" | "count";
 /**
  * `build` — something to do (target is a minimum to reach).
  * `avoid` — a vice: the target is an allowed MAXIMUM, and a clean day is one at or under it.
+ * `track` — neither: just a record of when it happened. Never due, so never missed, behind, on a
+ *   streak or part of a perfect day, and it earns and costs nothing.
  */
-export type HabitPolarity = "build" | "avoid";
+export type HabitPolarity = "build" | "avoid" | "track";
 
 /**
  * How strict the streak is (`mode:`).

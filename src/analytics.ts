@@ -1,7 +1,7 @@
 // Pure analytics for the heatmap dashboard. No Obsidian imports → unit-testable.
 
 import { addDays, formatISO, parseISO, shortDate } from "./dates";
-import { currentStreak, isBreach, isDueOn, isForgiven, modeOf, isSatisfied, isVice, valueOn, notesInRange } from "./habit";
+import { currentStreak, isBreach, isDueOn, isForgiven, modeOf, isSatisfied, isTracked, isVice, valueOn, notesInRange } from "./habit";
 import { Habit, HabitKind, HabitMode } from "./types";
 
 export interface DayScore {
@@ -54,6 +54,11 @@ export function dailyScores(habits: Habit[], fromISO: string, toISO: string, tod
     guard++;
   }
   return out;
+}
+
+/** A tracked thing's days: shaded when logged, blank (never a failure) when not. */
+export function trackedScores(habit: Habit, fromISO: string, toISO: string, todayISO: string): DayScore[] {
+  return dailyScores([], fromISO, toISO, todayISO).map((s) => (valueOn(habit, s.date) > 0 ? { ...s, due: 1, done: 1, ratio: 1 } : s));
 }
 
 /** Shade bucket 0–4 for a score, or -1 when there's nothing to shade. */
@@ -257,7 +262,7 @@ export function rangeHabitReview(habits: Habit[], fromISO: string, toISO: string
       streak: toISO < todayISO ? currentStreak(x.habit, toISO) : x.streak,
     })),
     totals: r.totals,
-    notes: notesInRange(habits.filter((h) => h.active), fromISO, toISO),
+    notes: notesInRange(habits.filter((h) => h.active && !isTracked(h)), fromISO, toISO),
   };
 }
 

@@ -42,6 +42,8 @@ export interface BrewinHabitsSettings {
   rewardsOn: boolean;
   /** Vices: their cards, the Vice choice and their commands. Off keeps the vice notes. */
   vicesOn: boolean;
+  /** Habits whose day is met move to a folded ✅ Done today section. Off: they stay in place. */
+  doneSectionOn: boolean;
 }
 
 export const DEFAULT_SETTINGS: BrewinHabitsSettings = {
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: BrewinHabitsSettings = {
   crossPluginBacklogEnabled: true,
   rewardsOn: true,
   vicesOn: true,
+  doneSectionOn: true,
 };
 
 export class BrewinHabitsSettingTab extends PluginSettingTab {
@@ -228,7 +231,7 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
       items: grouped(items),
     });
     const onlyWhen = (items: Defs, on: () => boolean): Defs => items.map((d) => (d instanceof Heading ? d : { ...d, visible: on }));
-    type Switch = "rewardsOn" | "vicesOn" | "crossPluginBacklogEnabled";
+    type Switch = "rewardsOn" | "vicesOn" | "crossPluginBacklogEnabled" | "doneSectionOn";
     const feature = (key: Switch, title: string, desc: string, switchName: string, switchDesc: string, pageKey: string) => {
       const on = () => s[key];
       const sw = settingRow(switchName, switchDesc, (row) => row.addToggle((t) =>
@@ -247,6 +250,7 @@ export class BrewinHabitsSettingTab extends PluginSettingTab {
       page("🔁 Routines", "Habit stacks done in order, and when the evening ones come first.", take("routines")),
     ];
     const features = [
+      feature("doneSectionOn", "✅ Done today", "Finished habits move out of Due today into their own folded section.", "Done today", "A habit whose day is met moves to ✅ Done today, where a count can still take more and a tick can be taken back. Off, done habits stay where they are.", "done"),
       feature("rewardsOn", "🎁 Rewards", "Points for habits, spent on a chance at a reward.", "Rewards", "The Rewards box, points and cashing in. Off, no points are written; the Rewards note is kept.", "rewards"),
       feature("vicesOn", "🚭 Vices", "Things to cut down, where a day left alone is a clean day.", "Vices", "Vice cards, the Vice choice in New habit and their commands. Off, the vice notes are kept.", "vices"),
       feature("crossPluginBacklogEnabled", "🔗 Cross-plugin backlog", "Missed habits, overdue tasks and missed workouts lower the reward chance.", "Cross-plugin backlog", "Off, the reward chance counts vices only.", "backlog"),

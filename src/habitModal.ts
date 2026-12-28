@@ -39,7 +39,7 @@ export class HabitModal extends Modal {
 
   onOpen(): void {
     const { contentEl } = this;
-    this.modalEl.addClass("brewin-habits-modal");
+    this.modalEl.addClass("brewin-habits-modal", "brewin-habits-window");
     contentEl.createEl("h3", { text: "New habit" });
 
     const titleInput = contentEl.createEl("input", { type: "text", cls: "brewin-capture-title", placeholder: "Habit name (e.g. Drink water)" });
@@ -49,20 +49,21 @@ export class HabitModal extends Modal {
     let renderKind = () => {};
 
     // Build vs avoid decides what a "good day" means for every other setting below.
-    // With vices switched off there's nothing to choose: it's a habit.
-    const kinds = contentEl.createDiv({ cls: "brewin-choice-row", attr: { role: "radiogroup", "aria-label": "Track as" } });
-    if (!this.allowVice) kinds.hide();
-    const choices: [HabitPolarity, string, string][] = [
-      ["build", "✅ Habit", "Something to do: ticking it keeps a streak and earns points."],
-      ["avoid", "🚭 Vice", "Something to avoid: a day you don't log it is a clean day."],
+    const kinds = contentEl.createDiv({ cls: "brewin-habits-seg", attr: { role: "radiogroup", "aria-label": "Track as" } });
+    const kindLine = contentEl.createDiv({ cls: "brewin-habits-seg-line" });
+    const every: [HabitPolarity, string, string][] = [
+      ["build", "Habit", "Something to do: ticking it keeps a streak and earns points."],
+      ["avoid", "Vice", "Something to avoid: a day you don't log it is a clean day."],
+      ["track", "Just track", "A record of when it happened. No streak, no points, never missed."],
     ];
+    const choices = every.filter(([value]) => value !== "avoid" || this.allowVice);
     const drawKinds = () => {
       kinds.empty();
       for (const [value, name, line] of choices) {
         const on = this.polarity === value;
-        const b = kinds.createEl("button", { cls: "brewin-choice" + (on ? " is-on" : ""), attr: { role: "radio", "aria-checked": String(on) } });
-        b.createDiv({ cls: "brewin-choice-name", text: name });
-        b.createDiv({ cls: "brewin-choice-line", text: line });
+        const b = kinds.createEl("button", { cls: "brewin-habits-seg-btn" + (on ? " is-on" : ""), attr: { role: "radio", "aria-checked": String(on) } });
+        b.setText(name);
+        if (on) kindLine.setText(line);
         b.addEventListener("click", () => {
           if (this.polarity === value) return;
           this.polarity = value;
@@ -76,6 +77,7 @@ export class HabitModal extends Modal {
     };
 
     // When: chips for the usual patterns, or the days picked one by one; said back in words.
+    // Something just tracked is never due, so it has no days, streak rules, reminder or pillar.
     const cadence = contentEl.createDiv({ cls: "brewin-cadence" });
     let picking = false;
     const drawCadence = () => {
@@ -120,34 +122,10 @@ export class HabitModal extends Modal {
     drawKinds();
     drawCadence();
 
-    // How strict the streak is. Robot is the default and how it always was.
-    contentEl.createDiv({ cls: "brewin-cadence-label brewin-mode-label", text: "How strict is the streak?" });
-    const modes = contentEl.createDiv({ cls: "brewin-choice-row", attr: { role: "radiogroup", "aria-label": "Streak mode" } });
-    const modeChoices: [HabitMode, string, string][] = [
-      ["robot", "🤖 Robot", "Every due day without fail. Any miss ends the streak."],
-      ["human", "🧑 Human", "One slip a week is forgiven. Two misses in a row, or two in a week, end the streak."],
-    ];
-    const drawModes = () => {
-      modes.empty();
-      for (const [value, name, line] of modeChoices) {
-        const on = this.mode === value;
-        const b = modes.createEl("button", { cls: "brewin-choice" + (on ? " is-on" : ""), attr: { role: "radio", "aria-checked": String(on) } });
-        b.createDiv({ cls: "brewin-choice-name", text: name });
-        b.createDiv({ cls: "brewin-choice-line", text: line });
-        b.addEventListener("click", () => {
-          this.mode = value;
-          drawModes();
-        });
-      }
-    };
-    drawModes();
-
-    const countSettings = contentEl.createDiv();
-
     new Setting(contentEl).setName("Type").addDropdown((d) =>
       d
         .addOption("binary", "Yes / no (did it)")
-        .addOption("count", "An amount toward a daily target (pages, glasses, minutes)")
+        .addOption("count", "An amount (pages, glasses, minutes)")
         .setValue(this.kind)
         .onChange((v) => {
           this.kind = v as HabitKind;
@@ -155,6 +133,7 @@ export class HabitModal extends Modal {
         })
     );
 
+    const countSettings = contentEl.createDiv();
     const targetSetting = new Setting(countSettings);
     // A text field with a numeric keypad, not type=number — on iOS that zooms the page on focus.
     const targetInput = targetSetting.controlEl.createEl("input", { type: "text", attr: { inputmode: "decimal" } });
@@ -177,8 +156,36 @@ export class HabitModal extends Modal {
         });
       });
 
+    // What most habits never need: folded, one tap away.
+    const moreBox = contentEl.createEl("details", { cls: "brewin-habits-more" });
+    moreBox.createEl("summary", { text: "More: how strict, a reminder, a pillar" });
+    const more = moreBox.createDiv();
+
+    // How strict the streak is. Robot is the default and how it always was.
+    more.createDiv({ cls: "brewin-cadence-label brewin-mode-label", text: "How strict is the streak?" });
+    const modes = more.createDiv({ cls: "brewin-habits-seg", attr: { role: "radiogroup", "aria-label": "Streak mode" } });
+    const modeLine = more.createDiv({ cls: "brewin-habits-seg-line" });
+    const modeChoices: [HabitMode, string, string][] = [
+      ["robot", "Robot", "Every due day without fail. Any miss ends the streak."],
+      ["human", "Human", "One slip a week is forgiven. Two misses in a row, or two in a week, end the streak."],
+    ];
+    const drawModes = () => {
+      modes.empty();
+      for (const [value, name, line] of modeChoices) {
+        const on = this.mode === value;
+        const b = modes.createEl("button", { cls: "brewin-habits-seg-btn" + (on ? " is-on" : ""), attr: { role: "radio", "aria-checked": String(on) } });
+        b.setText(name);
+        if (on) modeLine.setText(line);
+        b.addEventListener("click", () => {
+          this.mode = value;
+          drawModes();
+        });
+      }
+    };
+    drawModes();
+
     // A reminder only makes sense for something to do; a vice is never "due".
-    const remindSetting = new Setting(contentEl)
+    const remindSetting = new Setting(more)
       .setName("Reminder")
       .setDesc("A time to be reminded on a due day it isn't done yet. Leave empty for none.")
       .addText((t) => {
@@ -189,14 +196,14 @@ export class HabitModal extends Modal {
 
     // Which Self pillar it serves: free text, with the pillars other habits already name offered.
     const used = [...new Set(this.store.getHabits().map((h) => h.pillar).filter((p): p is string => !!p))].sort();
-    new Setting(contentEl)
+    new Setting(more)
       .setName("Pillar")
       .setDesc("The part of yourself it builds (Body, Mindset…). Brewin Planner's Goals view groups habits by it. Optional.")
       .addText((t) => {
         t.setPlaceholder(used[0] ?? "Body");
         if (used.length) {
           const id = "brewin-pillars";
-          const list = contentEl.createEl("datalist", { attr: { id } });
+          const list = more.createEl("datalist", { attr: { id } });
           for (const p of used) list.createEl("option").value = p;
           t.inputEl.setAttr("list", id);
         }
@@ -205,7 +212,9 @@ export class HabitModal extends Modal {
 
     renderKind = () => {
       const vice = this.polarity === "avoid";
-      remindSetting.settingEl.toggleClass("brewin-hidden", vice);
+      const track = this.polarity === "track";
+      for (const el of [cadence, moreBox, targetSetting.settingEl]) el.toggleClass("brewin-hidden", track);
+      remindSetting.settingEl.toggleClass("brewin-hidden", vice || track);
       // A binary vice still needs its allowance (usually 0), so show the target for it.
       countSettings.toggleClass("brewin-hidden", this.kind !== "count" && !vice);
       targetSetting
@@ -217,7 +226,7 @@ export class HabitModal extends Modal {
 
     const btns = contentEl.createDiv({ cls: "brewin-capture-buttons" });
     btns.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
-    btns.createEl("button", { text: "Create habit", cls: "mod-cta" }).addEventListener("click", () => runAsync(async () => this.save()));
+    btns.createEl("button", { text: "Create", cls: "mod-cta" }).addEventListener("click", () => runAsync(async () => this.save()));
   }
 
   private async save(): Promise<void> {
@@ -227,20 +236,21 @@ export class HabitModal extends Modal {
       return;
     }
     const vice = this.polarity === "avoid";
+    const track = this.polarity === "track";
     await this.store.createHabit({
       title,
-      cadence: this.cadence,
+      cadence: track ? "FREQ=DAILY" : this.cadence,
       kind: this.kind,
       polarity: this.polarity,
       // Build-binary always targets 1; a vice's target is its allowance either way.
       target: this.kind === "count" || vice ? this.target : 1,
       unit: this.kind === "count" ? this.unit : "",
       step: this.kind === "count" ? this.step : 1,
-      remindAt: vice ? null : this.remindAt,
-      pillar: this.pillar || null,
-      mode: this.mode,
+      remindAt: vice || track ? null : this.remindAt,
+      pillar: track ? null : this.pillar || null,
+      mode: track ? "robot" : this.mode,
     });
-    new Notice(`${vice ? "Vice" : "Habit"} created: ${title}`);
+    new Notice(track ? `Now tracking: ${title}` : `${vice ? "Vice" : "Habit"} created: ${title}`);
     this.onCreated();
     this.close();
   }

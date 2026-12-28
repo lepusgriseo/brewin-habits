@@ -11,6 +11,7 @@ export class ConfirmModal extends Modal {
 
   onOpen(): void {
     const { contentEl } = this;
+    this.modalEl.addClass("brewin-habits-modal", "brewin-habits-window");
     contentEl.createEl("h3", { text: this.opts.title });
     contentEl.createEl("p", { text: this.opts.body });
     const btns = contentEl.createDiv({ cls: "brewin-capture-buttons" });

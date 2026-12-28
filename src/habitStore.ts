@@ -34,7 +34,7 @@ export class HabitStore {
    * which is how taps once earned no points and a quick second ＋ overwrote the first. Reads apply
    * these until the cache reports the file changed (`forget`), at which point the cache is current.
    */
-  private written = new Map<string, Partial<Pick<Habit, "log" | "active" | "notes" | "mode">>>();
+  private written = new Map<string, Partial<Pick<Habit, "log" | "active" | "notes" | "mode" | "polarity">>>();
 
   constructor(private app: App, private settings: BrewinHabitsSettings) {}
 
@@ -93,7 +93,9 @@ export class HabitStore {
       `kind: ${f.kind}`,
       `polarity: ${f.polarity}`,
     ];
-    if (f.kind === "count") {
+    if (f.polarity === "track") {
+      if (f.kind === "count") lines.push(`unit: ${f.unit}`, `step: ${f.step}`); // no target to reach
+    } else if (f.kind === "count") {
       lines.push(`target: ${f.target}`, `unit: ${f.unit}`, `step: ${f.step}`);
     } else if (f.polarity === "avoid") {
       lines.push(`target: ${f.target}`); // a binary vice's allowance (normally 0)
@@ -172,6 +174,17 @@ export class HabitStore {
       fm.modified = todayISO();
     });
     this.written.set(file.path, { ...this.written.get(file.path), mode });
+  }
+
+  /** A habit, a vice, or just tracked. Only `polarity` changes, so the log and target survive a switch back. */
+  async setPolarity(habit: Habit, polarity: HabitPolarity): Promise<void> {
+    const file = this.fileFor(habit);
+    if (!file) return;
+    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+      fm.polarity = polarity;
+      fm.modified = todayISO();
+    });
+    this.written.set(file.path, { ...this.written.get(file.path), polarity });
   }
 
   async setActive(habit: Habit, active: boolean): Promise<void> {

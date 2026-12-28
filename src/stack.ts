@@ -19,7 +19,7 @@
 // can say which routine each came from.
 
 import type { Habit } from "./types";
-import { isDueOn, isVice, valueOn } from "./habit";
+import { isDueOn, isTracked, isVice, valueOn } from "./habit";
 
 export const STACK_TAG = "habit-stack";
 
@@ -90,7 +90,7 @@ export function stackFromFrontmatter(fm: Record<string, unknown>, path: string, 
 }
 
 /** Why a step is passed over today, or null when it's there to do. */
-export type StepSkip = "missing" | "paused" | "not-due" | "vice";
+export type StepSkip = "missing" | "paused" | "not-due" | "vice" | "tracked";
 
 export interface StackStep {
   /** The name as the routine writes it, which its log uses. */
@@ -116,7 +116,7 @@ export function stackSteps(stack: HabitStack, habits: readonly Habit[], iso: str
   const ticked = stack.log[iso] ?? [];
   return stack.habits.map((name) => {
     const habit = habits.find((h) => isHabitNamed(h, name)) ?? null;
-    const skip: StepSkip | null = !habit ? "missing" : !habit.active ? "paused" : isVice(habit) ? "vice" : !isDueOn(habit, iso) ? "not-due" : null;
+    const skip: StepSkip | null = !habit ? "missing" : !habit.active ? "paused" : isVice(habit) ? "vice" : isTracked(habit) ? "tracked" : !isDueOn(habit, iso) ? "not-due" : null;
     return {
       key: name,
       name: habit?.title ?? name,

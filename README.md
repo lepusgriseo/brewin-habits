@@ -9,6 +9,8 @@ history stays yours and readable.
 
 **Track**
 - [**Habits and vices**](#habits-and-vices): a target to reach, or a limit not to pass.
+- [**Just track**](#just-track): a record of when something happened, with nothing to keep up.
+- [**Done today**](#done-today): finished habits fold away, and still take more.
 - [**Streaks and a heatmap**](#streaks-and-the-heatmap), strict or forgiving.
 - [**Routines**](#routines): a few habits done in order, with the next one as a big tick.
 - [**Reminders**](#reminders) on days a habit isn't done yet.
@@ -32,7 +34,7 @@ To install by hand, copy `main.js`, `manifest.json` and `styles.css` from the la
 ## Getting started
 
 1. Open it from the flame icon in the ribbon.
-2. Press **New habit**, choose habit or vice, and pick the days.
+2. Press **＋**, choose habit, vice or just track, and pick the days.
 3. Tick it off each day it's due.
 4. Add a reward to save for, or switch rewards off in the settings.
 
@@ -58,18 +60,50 @@ Either can be yes/no or a count, such as 3000 ml of water.
 
 </details>
 
+### Just track
+
+For things you only want to know the *when* of, such as headaches or haircuts. The card says when it
+last happened and how often, with one button to log it.
+
+<details><summary>More</summary>
+
+- It's never due, so it can't be missed and has no streak. It earns no points and doesn't affect perfect
+  days, your odds, the backlog or the reviews.
+- It has its own **Tracking** section, with the same heatmap, past days and notes on a day.
+- Pick **Just track** when you make one, or switch a habit or vice over from its ⋯ menu, and back again.
+  What's logged is kept either way, and points already earned stay.
+
+</details>
+
+### Done today
+
+Once a habit's day is met it leaves **Due today** for **Done today**, folded to one line at the
+bottom, so the list shows only what's left.
+
+<details><summary>More</summary>
+
+- A yes/no habit moves when ticked; a count moves when it reaches its target.
+- Open the section and the rows work as they do above: add more to a count, or take a tick back. A
+  habit back under its target returns to Due today.
+- A habit done on a day it isn't due moves there too. Vices stay put: a clean day has no "done".
+- Each day starts fresh. Nothing is written to your notes; it's only how the view sorts.
+- Whether the section is open is remembered on each device. Switch it off in **Settings → Features**.
+
+</details>
+
 ### Streaks and the heatmap
 
-Each card shows the streak and its recent weeks. For a vice, the streak counts clean days in a row.
+Each habit shows its streak and its last seven days as a line of squares. Tap the line for the weeks
+behind it, or open them all from **⋯** at the top. On a desktop they start open. For a vice, the streak counts clean days in a row.
 
 <details><summary>More</summary>
 
 - **Robot** (the default): any miss ends the streak.
 - **Human:** one slip in any 7 days is forgiven. The streak pauses on it instead of ending. Two misses in
-  a row, or a second within 7 days, end it. The card says whether this week's slip is spare.
+  a row, or a second within 7 days, end it. The habit says whether this week's slip is spare.
 - **Heatmap:** tap a past day to see it in words, and again (or *Edit*) to change it. A forgiven slip is a
   hollow orange cell.
-- 🏅 marks 7, 30, 100 and 365 days in a row.
+- A medal marks 7, 30, 100 and 365 days in a row.
 
 </details>
 
@@ -80,11 +114,11 @@ the top with the next habit as one big tick.
 
 <details><summary>More</summary>
 
-- **＋ Routine** makes one. Its ⋯ edits the name, time of day, order and amounts, or deletes it. The
+- **⋯ → New routine** makes one. Its ⋯ edits the name, time of day, order and amounts, or deletes it. The
   habits stay.
 - A routine can log its own amount: 500 ml in the morning towards 3000 ml a day.
 - Morning routines come first until 12:00 (a setting), then evening ones. A finished one folds to a line.
-- A habit that isn't due, is paused or is a vice is skipped, and says why.
+- A habit that isn't due, is paused, is a vice or is just tracked is skipped, and says why.
 - Any habit in it can be ticked out of order.
 - Routines also show on [Brewin Planner](https://github.com/lepusgriseo/brewin-tasks)'s Today.
 
@@ -154,8 +188,8 @@ A command writes a summary of the week into your review note.
 
 - **Habits and heatmap:** the folder, the first day of the week, weeks shown on a card.
 - **Routines:** when the evening ones come first.
-- **Features**, each with a switch: rewards (points, bonus, odds), vices, and the cross-plugin backlog
-  (folder, penalty, limit). Switching one off keeps its notes.
+- **Features**, each with a switch: Done today, rewards (points, bonus, odds), vices, and the
+  cross-plugin backlog (folder, penalty, limit). Switching one off keeps its notes.
 
 ---
 
@@ -172,7 +206,7 @@ A habit is a note tagged `habit` in the habits folder (`Habits/` by default).
 tags: [habit]
 cadence: "FREQ=WEEKLY;BYDAY=MO,WE,FR"
 kind: count          # binary | count
-polarity: build      # build (a habit) | avoid (a vice)
+polarity: build      # build (a habit) | avoid (a vice) | track (just a record)
 mode: human          # optional; leave out for robot
 target: 3000         # the least to reach, or the most allowed for a vice
 unit: ml

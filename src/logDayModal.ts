@@ -1,5 +1,5 @@
 import { App, Modal } from "obsidian";
-import { isVice, parseAmount, valueOn } from "./habit";
+import { isTracked, isVice, parseAmount, shortDay, valueOn } from "./habit";
 import { todayISO } from "./dates";
 import { Habit } from "./types";
 import { runAsync } from "./runAsync";
@@ -29,15 +29,18 @@ export class LogDayModal extends Modal {
 
   onOpen(): void {
     const { contentEl } = this;
-    this.modalEl.addClass("brewin-habits-modal");
+    this.modalEl.addClass("brewin-habits-modal", "brewin-habits-window");
     const vice = isVice(this.habit);
+    const tracked = isTracked(this.habit);
     const today = this.date === todayISO() && this.habit.kind === "count";
-    contentEl.createEl("h3", { text: today ? `How much today — ${this.habit.title}` : `Log a day — ${this.habit.title}` });
+    contentEl.createEl("h3", { text: today ? `${this.habit.title}: how much today` : `${this.habit.title}: log a day` });
     contentEl.createEl("p", {
       cls: "setting-item-description",
       text: today
         ? "Type today's total: it replaces what's logged. Pick another date to fill in a past day."
-        : vice
+        : tracked
+          ? "Record a day it happened."
+          : vice
           ? "Record a day you slipped and forgot to log at the time."
           : "Record a day you did this and forgot to tick it at the time.",
     });
@@ -47,14 +50,14 @@ export class LogDayModal extends Modal {
     const dateInput = dateRow.createEl("input", { type: "date" });
     dateInput.value = this.date;
     dateInput.max = todayISO();
-    if (this.habit.created) dateInput.min = this.habit.created;
+    if (this.habit.created && !tracked) dateInput.min = this.habit.created;
 
     const valRow = contentEl.createDiv({ cls: "brewin-logday-row" });
     const note = contentEl.createDiv({ cls: "brewin-logday-note setting-item-description" });
     // A line on the day: kept with the habit and listed under Reflections in the weekly review.
     const noteInput = contentEl.createEl("textarea", {
       cls: "brewin-logday-text",
-      attr: { rows: "2", placeholder: vice ? "What led to it? (optional)" : "How it went, or why it slipped (optional)", "aria-label": "Note on the day" },
+      attr: { rows: "2", placeholder: tracked ? "Anything worth remembering (optional)" : vice ? "What led to it? (optional)" : "How it went, or why it slipped (optional)", "aria-label": "Note on the day" },
     });
     noteInput.value = this.note;
     noteInput.addEventListener("input", () => (this.note = noteInput.value));
@@ -66,7 +69,7 @@ export class LogDayModal extends Modal {
         const cb = valRow.createEl("input", { type: "checkbox", attr: { id } });
         cb.checked = this.value > 0;
         cb.addEventListener("change", () => (this.value = cb.checked ? 1 : 0));
-        valRow.createEl("label", { text: vice ? "Slipped that day" : "Did it that day", attr: { for: id } });
+        valRow.createEl("label", { text: tracked ? "It happened that day" : vice ? "Slipped that day" : "Did it that day", attr: { for: id } });
       } else {
         valRow.createEl("label", { text: "Amount" });
         // A text field with a numeric keypad, not type=number — on iOS that zooms the page on focus.
@@ -80,8 +83,8 @@ export class LogDayModal extends Modal {
 
     const renderNote = () => {
       note.empty();
-      if (this.habit.created && this.date < this.habit.created) {
-        note.setText(`Note: this is before the habit's start date (${this.habit.created}) — it won't count toward streaks.`);
+      if (!tracked && this.habit.created && this.date < this.habit.created) {
+        note.setText(`Note: this is before the habit's start date (${shortDay(this.habit.created)}), so it won't count toward streaks.`);
       }
     };
 

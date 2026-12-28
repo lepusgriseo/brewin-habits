@@ -4,7 +4,7 @@ import { HabitChange, HabitStore } from "./habitStore";
 import { StackStore } from "./stackStore";
 import { StackModal } from "./stackModal";
 import { amountText, nextStep, orderStacks, parseHM, StackDay, stackDay, stackSteps } from "./stack";
-import { crossedMilestone, currentStreak, modeOf, weekHits, habitCommandId, habitCommandName, HabitReminder, habitReminders, isVice, milestoneText, remindersBetween, valueOn } from "./habit";
+import { crossedMilestone, currentStreak, modeOf, weekHits, habitCommandId, habitCommandName, HabitReminder, habitReminders, isTracked, isVice, milestoneText, remindersBetween, valueOn } from "./habit";
 import { nowMinutes } from "./dates";
 import { RewardStore } from "./rewardStore";
 import { BacklogStore } from "./backlogStore";
@@ -16,7 +16,7 @@ import { isoWeekOf, todayISO, weekRange } from "./dates";
 import { fillSection, isLiveReview } from "./section";
 import { runAsync } from "./runAsync";
 import { UndoEntry, UndoStack } from "./undo";
-import type { Habit, HabitMode } from "./types";
+import type { Habit, HabitMode, HabitPolarity } from "./types";
 
 /** Heading the weekly-review command fills. Must match `_Template/Weekly Review.md`. */
 const HABIT_SECTION_HEADING = "### Habits this week";
@@ -222,6 +222,22 @@ export default class BrewinHabitsPlugin extends Plugin {
     return entry;
   }
 
+  /** Switch between a habit, a vice and just tracked, undoable. Points already earned stay as they are. */
+  async setPolarity(habit: Habit, polarity: HabitPolarity): Promise<UndoEntry> {
+    const before = habit.polarity;
+    await this.habits.setPolarity(habit, polarity);
+    const entry: UndoEntry = {
+      label: `${habit.title} back to ${before === "track" ? "just tracked" : before === "avoid" ? "a vice" : "a habit"}`,
+      revert: async () => {
+        const now = this.habits.getHabits().find((h) => h.path === habit.path) ?? habit;
+        await this.habits.setPolarity(now, before);
+        this.changed();
+      },
+    };
+    this.undo.push(entry);
+    return entry;
+  }
+
   /** Pause or resume, undoable. */
   async setActive(habit: Habit, active: boolean): Promise<UndoEntry> {
     await this.habits.setActive(habit, active);
@@ -279,7 +295,7 @@ export default class BrewinHabitsPlugin extends Plugin {
   habitLinks(iso: string): HabitLink[] {
     const out: HabitLink[] = [];
     for (const h of this.habits.getHabits()) {
-      if (!h.active || (!h.goal && !h.pillar)) continue;
+      if (!h.active || isTracked(h) || (!h.goal && !h.pillar)) continue;
       const goal = h.goal ? this.app.metadataCache.getFirstLinkpathDest(h.goal, h.path)?.path ?? null : null;
       out.push({ path: h.path, title: h.title, vice: isVice(h), goalPath: goal, pillar: h.pillar ?? null, ...weekHits(h, iso), streak: currentStreak(h, iso) });
     }
@@ -363,7 +379,7 @@ export default class BrewinHabitsPlugin extends Plugin {
     const iso = todayISO();
     const before = valueOn(habit, iso);
     if (habit.kind === "binary" && before > 0) {
-      new Notice(isVice(habit) ? `${habit.title}: a slip is already logged today.` : `${habit.title} is already done today.`);
+      new Notice(isTracked(habit) ? `${habit.title} is already logged today.` : isVice(habit) ? `${habit.title}: a slip is already logged today.` : `${habit.title} is already done today.`);
       return;
     }
     const change = await this.habits.mark(habit, habit.kind === "binary" ? "toggle" : "inc", iso);
@@ -373,7 +389,9 @@ export default class BrewinHabitsPlugin extends Plugin {
     const now = valueOn({ ...habit, log: change?.after.log ?? habit.log }, iso);
     const unit = habit.unit ? " " + habit.unit : "";
     this.notifyUndo(
-      habit.kind === "binary"
+      isTracked(habit)
+        ? `Logged: ${habit.title}${habit.kind === "count" ? `, ${now}${unit} today` : ""}.`
+        : habit.kind === "binary"
         ? isVice(habit) ? `Slip logged: ${habit.title}.` : `✓ ${habit.title}`
         : `${habit.title}: ${now}${unit}${isVice(habit) ? (habit.target > 0 ? ` of ${habit.target}${unit} allowed` : "") : ` of ${habit.target}${unit}`}`,
       entry

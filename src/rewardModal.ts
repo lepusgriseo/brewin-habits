@@ -16,7 +16,7 @@ export class RewardModal extends Modal {
 
   onOpen(): void {
     const { contentEl } = this;
-    this.modalEl.addClass("brewin-habits-modal");
+    this.modalEl.addClass("brewin-habits-modal", "brewin-habits-window");
     contentEl.createEl("h3", { text: this.existing ? "Edit reward" : "New reward" });
 
     const nameInput = contentEl.createEl("input", {

@@ -1,7 +1,8 @@
-import { App, Modal, Notice, Setting } from "obsidian";
+import { App, Modal, Notice, setIcon, Setting } from "obsidian";
+import { moreBtn } from "./bar";
 import type BrewinHabitsPlugin from "./main";
-import { isVice } from "./habit";
-import { HabitStack, habitName, isHabitNamed, STACK_WHEN, stepAmount, StackWhen, WHEN_ICON, WHEN_LABEL } from "./stack";
+import { isTracked, isVice } from "./habit";
+import { HabitStack, habitName, isHabitNamed, STACK_WHEN, stepAmount, StackWhen, WHEN_LABEL } from "./stack";
 import { ConfirmModal } from "./confirmModal";
 import { runAsync } from "./runAsync";
 import type { Habit } from "./types";
@@ -30,8 +31,7 @@ export class StackModal extends Modal {
 
   onOpen(): void {
     const { contentEl } = this;
-    this.modalEl.addClass("brewin-habits-modal");
-    this.modalEl.addClass("brewin-stack-modal");
+    this.modalEl.addClass("brewin-habits-modal", "brewin-stack-modal", "brewin-habits-window");
     contentEl.createEl("h3", { text: this.stack ? "Edit routine" : "New routine" });
 
     const titleInput = contentEl.createEl("input", { type: "text", cls: "brewin-capture-title", placeholder: "Routine name (e.g. Morning routine)" });
@@ -43,7 +43,7 @@ export class StackModal extends Modal {
       .setName("When")
       .setDesc("The routine for this time of day comes first on its card.")
       .addDropdown((d) => {
-        for (const w of STACK_WHEN) d.addOption(w, `${WHEN_ICON[w]} ${WHEN_LABEL[w]}`);
+        for (const w of STACK_WHEN) d.addOption(w, WHEN_LABEL[w]);
         d.setValue(this.when).onChange((v) => (this.when = v as StackWhen));
       });
 
@@ -74,15 +74,18 @@ export class StackModal extends Modal {
           [this.names[i], this.names[to]] = [this.names[to], this.names[i]];
           draw();
         };
-        const up = row.createEl("button", { cls: "clickable-icon brewin-icon-btn", text: "↑" });
+        const up = row.createEl("button", { cls: "clickable-icon brewin-icon-btn" });
+        setIcon(up, "arrow-up");
         up.setAttr("aria-label", `Move ${habit?.title ?? name} up`);
         up.disabled = i === 0;
         up.addEventListener("click", () => move(i - 1));
-        const down = row.createEl("button", { cls: "clickable-icon brewin-icon-btn", text: "↓" });
+        const down = row.createEl("button", { cls: "clickable-icon brewin-icon-btn" });
+        setIcon(down, "arrow-down");
         down.setAttr("aria-label", `Move ${habit?.title ?? name} down`);
         down.disabled = i === this.names.length - 1;
         down.addEventListener("click", () => move(i + 1));
-        const del = row.createEl("button", { cls: "clickable-icon brewin-icon-btn", text: "✕" });
+        const del = row.createEl("button", { cls: "clickable-icon brewin-icon-btn" });
+        setIcon(del, "x");
         del.setAttr("aria-label", `Take ${habit?.title ?? name} out of the routine`);
         del.addEventListener("click", () => {
           this.names.splice(i, 1);
@@ -90,11 +93,11 @@ export class StackModal extends Modal {
           draw();
         });
       });
-      const left = habits.filter((h) => h.active && !this.names.some((n) => isHabitNamed(h, n)));
+      const left = habits.filter((h) => h.active && !isTracked(h) && !this.names.some((n) => isHabitNamed(h, n)));
       if (!left.length) return;
       const pick = adder.createEl("select", { cls: "dropdown brewin-stack-modal-pick" });
       pick.setAttr("aria-label", "Add a habit to the routine");
-      pick.createEl("option", { text: "＋ Add a habit…", value: "" });
+      pick.createEl("option", { text: "Add a habit…", value: "" });
       for (const h of left) pick.createEl("option", { text: h.title, value: habitName(h) });
       pick.addEventListener("change", () => {
         if (!pick.value) return;
@@ -107,7 +110,7 @@ export class StackModal extends Modal {
     const btns = contentEl.createDiv({ cls: "brewin-capture-buttons" });
     if (this.stack) {
       const stack = this.stack;
-      btns.createEl("button", { text: "Delete", cls: "mod-warning" }).addEventListener("click", () => {
+      const remove = () => {
         new ConfirmModal(this.app, {
           title: `Delete ${stack.title}?`,
           body: "The routine's note goes to the trash. The habits in it, and everything logged on them, stay as they are.",
@@ -118,10 +121,11 @@ export class StackModal extends Modal {
             this.close();
           }),
         }).open();
-      });
+      };
+      moreBtn(btns, "More for this routine", () => [{ title: "Delete routine…", icon: "trash", run: remove }], "brewin-habits-foot-more").removeClass("clickable-icon");
     }
     btns.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
-    btns.createEl("button", { text: this.stack ? "Save" : "Create routine", cls: "mod-cta" }).addEventListener("click", () => runAsync(async () => this.save()));
+    btns.createEl("button", { text: this.stack ? "Save" : "Create", cls: "mod-cta" }).addEventListener("click", () => runAsync(async () => this.save()));
   }
 
   private async save(): Promise<void> {

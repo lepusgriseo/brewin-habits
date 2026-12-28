@@ -1,7 +1,9 @@
 import { ItemView, WorkspaceLeaf } from "obsidian";
 import { addDays, formatISO, parseISO, todayISO } from "./dates";
-import { dailyScores, heatLevel, heatStats, toWeekColumns } from "./analytics";
-import { isVice } from "./habit";
+import { dailyScores, heatLevel, heatStats, toWeekColumns, trackedScores } from "./analytics";
+import { isTracked, isVice, shortDay, trackLine } from "./habit";
+import { iconBtn, viewBar } from "./bar";
+import { runAsync } from "./runAsync";
 import type BrewinHabitsPlugin from "./main";
 
 export const ANALYTICS_VIEW_TYPE = "brewin-analytics";
@@ -40,29 +42,28 @@ export class AnalyticsView extends ItemView {
     const all = this.plugin.habits.getHabits().filter((h) => this.plugin.settings.vicesOn || !isVice(h));
 
     // ── Toolbar: which habit(s) to show ──
-    const bar = root.createDiv({ cls: "brewin-toolbar" });
-    const sel = bar.createEl("select", { cls: "brewin-context-filter" });
+    const bar = viewBar(root, "The year");
+    const sel = bar.createEl("select", { cls: "dropdown brewin-habits-pick", attr: { "aria-label": "Which habit" } });
     sel.createEl("option", { text: "All habits", value: "" });
     all.forEach((h) =>
-      sel.createEl("option", { text: (isVice(h) ? "🚭 " : "") + h.title + (h.active ? "" : " (paused)"), value: h.path })
+      sel.createEl("option", { text: h.title + (isVice(h) ? " (vice)" : isTracked(h) ? " (tracked)" : "") + (h.active ? "" : " (paused)"), value: h.path })
     );
     sel.value = this.focus;
     sel.addEventListener("change", () => {
       this.focus = sel.value;
       this.render();
     });
-    const refresh = bar.createEl("button", { text: "⟳", cls: "clickable-icon brewin-icon-btn" });
-    refresh.setAttr("aria-label", "Refresh");
-    refresh.addEventListener("click", () => this.render());
+    iconBtn(bar, "flame", "Back to habits", () => runAsync(async () => this.plugin.activateHabits()));
 
     if (!all.length) {
-      root.createDiv({ cls: "brewin-empty", text: "No habits yet. Make one in the Habits view (＋ New habit); this page then shows a year of each one, a square a day, with your full days and best run." });
+      root.createDiv({ cls: "brewin-empty", text: "No habits yet. Make one in the Habits view (＋); this page then shows a year of each one, a square a day, with your full days and best run." });
       return;
     }
 
     // A single habit is shown with its whole history even while paused — scoring skips inactive
     // habits, which is right for "all habits" but left a paused habit's own year blank.
-    const habits = this.focus ? all.filter((h) => h.path === this.focus).map((h) => ({ ...h, active: true })) : all;
+    const habits = this.focus ? all.filter((h) => h.path === this.focus).map((h) => ({ ...h, active: true })) : all.filter((h) => !isTracked(h));
+    const tracked = this.focus ? habits.find(isTracked) : undefined;
     // At most a rolling year ending today, but no earlier than the first habit shown began: months
     // before anything existed are just empty columns, and on a phone they filled the whole screen.
     const yearAgo = formatISO(addDays(parseISO(today)!, -363));
@@ -72,11 +73,12 @@ export class AnalyticsView extends ItemView {
       .filter((d): d is string => !!d);
     const earliest = firsts.length ? firsts.sort()[0] : today;
     const start = earliest > today ? today : earliest > yearAgo ? earliest : yearAgo;
-    const scores = dailyScores(habits, start, today, today);
+    const scores = tracked ? trackedScores(tracked, start, today, today) : dailyScores(habits, start, today, today);
     const cols = toWeekColumns(scores, this.plugin.settings.firstDayOfWeek);
 
     // ── Month labels, aligned to the week column each month starts in ──
-    const grid = root.createDiv({ cls: "brewin-hm" });
+    const scroller = root.createDiv({ cls: "brewin-hm-scroll" });
+    const grid = scroller.createDiv({ cls: "brewin-hm" });
     const monthRow = grid.createDiv({ cls: "brewin-hm-months" });
     let lastMonth = -1;
     cols.forEach((col) => {
@@ -109,9 +111,11 @@ export class AnalyticsView extends ItemView {
         }
         c.setAttr(
           "aria-label",
-          cell.ratio === null
-            ? `${cell.date} — nothing due`
-            : `${cell.date} — ${cell.done}/${cell.due} done${cell.breach ? ", a vice went over" : ""}`
+          tracked
+            ? `${shortDay(cell.date)}: ${cell.done ? "logged" : "nothing logged"}`
+            : cell.ratio === null
+            ? `${shortDay(cell.date)}: nothing due`
+            : `${shortDay(cell.date)}: ${cell.done}/${cell.due} done${cell.breach ? ", a vice went over" : ""}`
         );
       }
     }
@@ -127,9 +131,13 @@ export class AnalyticsView extends ItemView {
 
     // Newest weeks are on the right; open there, so a narrow pane shows recent days, not the oldest.
     window.requestAnimationFrame(() => {
-      root.scrollLeft = root.scrollWidth;
+      scroller.scrollLeft = scroller.scrollWidth;
     });
 
+    if (tracked) {
+      root.createDiv({ cls: "brewin-hm-stats", text: trackLine(tracked, today) });
+      return;
+    }
     const s = heatStats(scores);
     root.createDiv({
       cls: "brewin-hm-stats",

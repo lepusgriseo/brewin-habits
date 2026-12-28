@@ -34,7 +34,8 @@ function asLog(v: unknown): Record<string, number> {
 }
 
 function asPolarity(v: unknown): HabitPolarity {
-  return String(v ?? "build").toLowerCase() === "avoid" ? "avoid" : "build";
+  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return s === "avoid" || s === "track" ? s : "build";
 }
 
 export function habitFromFrontmatter(fm: Record<string, unknown>, path: string, basename: string): Habit {
@@ -134,13 +135,36 @@ export function isVice(habit: Habit): boolean {
   return habit.polarity === "avoid";
 }
 
+/** Just tracked: a record of when, with no target, streak, points or misses. */
+export function isTracked(habit: Pick<Habit, "polarity">): boolean {
+  return habit.polarity === "track";
+}
+
 /**
  * Was the day a success? For a habit that means reaching the target; for a vice it means
- * staying at or under the allowed maximum (so an untouched day is already a win).
+ * staying at or under the allowed maximum (so an untouched day is already a win). For something
+ * just tracked it only means it was logged.
  */
 export function isSatisfied(habit: Habit, dateISO: string): boolean {
   const v = valueOn(habit, dateISO);
+  if (isTracked(habit)) return v > 0;
   return isVice(habit) ? v <= habit.target : v >= habit.target;
+}
+
+/**
+ * The Today view's habit groups (vices and tracked things are left out: they have no "done"). With `doneOn`, a habit
+ * whose day is met moves to `done`, due or not, and moves back the moment it falls short again;
+ * off, done habits stay in `due` or `rest` as before. Order within each group is kept.
+ */
+export function todayGroups(habits: Habit[], iso: string, doneOn: boolean): { due: Habit[]; rest: Habit[]; done: Habit[] } {
+  const out = { due: [] as Habit[], rest: [] as Habit[], done: [] as Habit[] };
+  for (const h of habits) {
+    if (isVice(h) || isTracked(h)) continue;
+    if (doneOn && isSatisfied(h, iso)) out.done.push(h);
+    else if (isDueOn(h, iso)) out.due.push(h);
+    else out.rest.push(h);
+  }
+  return out;
 }
 
 /** Did a vice exceed its allowance on this date? Always false for a normal habit. */
@@ -154,6 +178,7 @@ export function isBreach(habit: Habit, dateISO: string): boolean {
  */
 export function ratioOn(habit: Habit, dateISO: string): number {
   const v = valueOn(habit, dateISO);
+  if (isTracked(habit)) return v > 0 ? 1 : 0;
   if (isVice(habit)) {
     if (habit.target <= 0) return v > 0 ? 1 : 0; // abstinence: any use is "full"
     return Math.max(0, Math.min(1, v / habit.target));
@@ -162,8 +187,12 @@ export function ratioOn(habit: Habit, dateISO: string): number {
   return Math.max(0, Math.min(1, v / habit.target));
 }
 
-/** Is the habit scheduled (due) on `dateISO` per its cadence? */
+/**
+ * Is the habit scheduled (due) on `dateISO` per its cadence? Something just tracked never is, which
+ * is what keeps it out of misses, streaks, perfect days, the backlog, reminders and the reviews.
+ */
 export function isDueOn(habit: Habit, dateISO: string): boolean {
+  if (isTracked(habit)) return false;
   return occursOnISO(habit.cadence, habit.created, dateISO);
 }
 
@@ -289,7 +318,8 @@ export function slipLine(habit: Habit, todayISO: string): { text: string; warn: 
   return { text: `Slip used · spare again ${shortDay(s.spareAgain!)}`, warn: false };
 }
 
-function shortDay(iso: string): string {
+/** "Thu 10 Dec". */
+export function shortDay(iso: string): string {
   return `${weekdayName(iso).slice(0, 3)} ${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 }
 
@@ -300,6 +330,7 @@ function shortDay(iso: string): string {
  * and the count carries on past it.
  */
 export function currentStreak(habit: Habit, todayISO: string): number {
+  if (isTracked(habit)) return 0;
   let streak = 0;
   let cursor = parseISO(todayISO);
   if (!cursor) return 0;
@@ -416,6 +447,48 @@ export function withValue(habit: Habit, dateISO: string, value: number): Record<
   return log;
 }
 
+// ── Just tracked ─────────────────────────────────────────────────────────────
+
+export interface TrackStats {
+  /** The last day it was logged, on or before today; null when it never was. */
+  last: string | null;
+  /** Days since then (0 = today). */
+  daysAgo: number | null;
+  /** Days logged this calendar month. */
+  thisMonth: number;
+  /** Mean days between one logged day and the next; null until there are two. */
+  averageGap: number | null;
+}
+
+/** When it last happened and how often: all a tracked card has to say. Counts days, not amounts. */
+export function trackStats(habit: Habit, todayISO: string): TrackStats {
+  const logged = Object.keys(habit.log)
+    .filter((d) => d <= todayISO && habit.log[d] > 0)
+    .sort();
+  const last = logged.length ? logged[logged.length - 1] : null;
+  const between = (a: string, b: string) => Math.round((parseISO(b)!.getTime() - parseISO(a)!.getTime()) / 86400000);
+  return {
+    last,
+    daysAgo: last ? between(last, todayISO) : null,
+    thisMonth: logged.filter((d) => d.slice(0, 7) === todayISO.slice(0, 7)).length,
+    averageGap: last && logged.length > 1 ? between(logged[0], last) / (logged.length - 1) : null,
+  };
+}
+
+/** "Last: 6 days ago, Mon 21 Dec · 2 days this month · every 12 days on average". */
+export function trackLine(habit: Habit, todayISO: string): string {
+  const s = trackStats(habit, todayISO);
+  if (!s.last || s.daysAgo === null) return "Nothing logged yet";
+  const year = s.last.slice(0, 4) === todayISO.slice(0, 4) ? "" : ` ${s.last.slice(0, 4)}`;
+  const ago = s.daysAgo === 0 ? "today" : `${s.daysAgo === 1 ? "yesterday" : `${s.daysAgo} days ago`}, ${shortDay(s.last)}${year}`;
+  const parts = [`Last: ${ago}`, `${s.thisMonth} day${s.thisMonth === 1 ? "" : "s"} this month`];
+  if (s.averageGap !== null) {
+    const gap = Math.round(s.averageGap);
+    parts.push(gap <= 1 ? "about every day" : `every ${gap} days on average`);
+  }
+  return parts.join(" · ");
+}
+
 // ── A command per habit ──────────────────────────────────────────────────────
 
 /** The command's id, from the note's file name so renaming the title on the card doesn't change it. */
@@ -427,6 +500,7 @@ export function habitCommandId(habit: Pick<Habit, "path">): string {
 /** What the command says it does: "Done: Reading", "Add 500 ml: Drink water", "Log a slip: Cigars". */
 export function habitCommandName(habit: Pick<Habit, "title" | "kind" | "polarity" | "step" | "unit">): string {
   const vice = habit.polarity === "avoid";
+  if (isTracked(habit)) return `Log: ${habit.title}`;
   if (habit.kind === "binary") return `${vice ? "Log a slip" : "Done"}: ${habit.title}`;
   const amount = `${Math.round(habit.step * 100) / 100}${habit.unit ? " " + habit.unit : ""}`;
   return `${vice ? "Log" : "Add"} ${amount}: ${habit.title}`;
@@ -476,6 +550,10 @@ export function dayDetail(habit: Habit, cell: HeatCell, todayISO: string): strin
   if (cell.date > todayISO) return `${when} · to come`;
   const v = valueOn(habit, cell.date);
   const unit = habit.unit ? " " + habit.unit : "";
+  if (isTracked(habit)) {
+    const text = habit.notes?.[cell.date];
+    return `${when} · ${v <= 0 ? "nothing logged" : habit.kind === "count" ? `${v}${unit} logged` : "logged"}${text ? ` · “${text}”` : ""}`;
+  }
   const vice = isVice(habit);
   const parts = [when];
   if (habit.kind === "count") parts.push(vice ? `${v}${unit}${habit.target > 0 ? ` of ${habit.target}${unit} allowed` : ""}` : `${v} of ${habit.target}${unit}`);
